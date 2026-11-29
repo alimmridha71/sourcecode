@@ -6,6 +6,8 @@ import { Card, PageHeader, StatusBadge } from "@/components/ui/misc";
 import { Textarea } from "@/components/ui/form";
 import { setTicketStatusAction, staffReplyAction } from "@/actions/admin/catalog-extras";
 import { formatDate } from "@/lib/utils";
+import { RowActions } from "@/components/admin/row-actions";
+import { deleteTicketAction } from "@/actions/admin/manage";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +22,12 @@ export default async function AdminTicket({ params }: { params: Promise<{ id: st
       <PageHeader
         title={t.subject}
         description={`${t.ticket_number} · ${t.profiles?.email ?? ""} · opened ${formatDate(t.created_at, true)}`}
-        actions={<StatusBadge status={t.status} />}
+        actions={
+          <>
+            <StatusBadge status={t.status} />
+            <RowActions deleteAction={deleteTicketAction} id={t.id} idField="ticket_id" confirm={`Delete ticket ${t.ticket_number} and all its messages?`} />
+          </>
+        }
       />
       <div className="flex flex-wrap gap-3 text-sm">
         {t.profiles ? <Link href={`/admin/customers/${t.profiles.id}`} className="text-brand-700">Customer profile →</Link> : null}

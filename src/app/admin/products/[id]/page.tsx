@@ -12,6 +12,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { addImageUrlAction, createVersionAction, deleteImageAction, deleteProductAction, setCurrentVersionAction, setProductStatusAction, toggleFileActiveAction } from "@/actions/admin/products";
 import { IMAGE_EXTENSIONS, SOURCE_FILE_EXTENSIONS } from "@/lib/cloudflare/files";
 import { formatBytes, formatDate } from "@/lib/utils";
+import { deleteFileAction, deleteVersionAction } from "@/actions/admin/manage";
+import { RowActions } from "@/components/admin/row-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -101,6 +103,9 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
                       <input type="hidden" name="asAdmin" value="1" />
                       <button className="text-xs font-semibold text-brand-700">Test download</button>
                     </form>
+                    <span className="ml-3 inline-block align-middle">
+                      <RowActions deleteAction={deleteFileAction} id={f.id} idField="file_id" confirm={`Delete ${f.file_name} from storage? Customers can no longer download this file.`} />
+                    </span>
                   </td>
                 </tr>
               ))}
@@ -125,11 +130,14 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
                   <p className="text-xs text-muted">{formatDate(v.created_at)}</p>
                 </div>
                 {!v.is_current ? (
-                  <form action={setCurrentVersionAction}>
-                    <input type="hidden" name="product_id" value={p.id} />
-                    <input type="hidden" name="version_id" value={v.id} />
-                    <button className="text-xs font-semibold text-brand-700">Make current</button>
-                  </form>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <form action={setCurrentVersionAction}>
+                      <input type="hidden" name="product_id" value={p.id} />
+                      <input type="hidden" name="version_id" value={v.id} />
+                      <button className="text-xs font-semibold text-brand-700">Make current</button>
+                    </form>
+                    <RowActions deleteAction={deleteVersionAction} id={v.id} idField="version_id" confirm={`Delete version ${v.version}? Its files stay but are no longer tied to a version.`} />
+                  </div>
                 ) : null}
               </li>
             ))}

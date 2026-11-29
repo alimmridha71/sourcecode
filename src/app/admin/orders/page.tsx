@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { PageHeader, Pagination, StatusBadge, Table } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
 import { formatDate, formatMoney, type Currency } from "@/lib/utils";
+import { RowActions } from "@/components/admin/row-actions";
+import { cancelOrderAction } from "@/actions/admin/orders";
 
 export const dynamic = "force-dynamic";
 const PER = 30;
@@ -55,6 +57,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
             <th>Total</th>
             <th>Method</th>
             <th>Status</th>
+            <th className="text-right">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -75,6 +78,13 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
               <td>{o.payment_method}</td>
               <td>
                 <StatusBadge status={o.status} />
+              </td>
+              <td>
+                <RowActions
+                  editHref={`/admin/orders/${o.id}`}
+                  editLabel="View"
+                  {...(o.status === "pending" || o.status === "failed" ? { deleteAction: cancelOrderAction, id: o.id, idField: "order_id", deleteLabel: "Cancel", confirm: `Cancel unpaid order ${o.order_number}?` } : {})}
+                />
               </td>
             </tr>
           ))}

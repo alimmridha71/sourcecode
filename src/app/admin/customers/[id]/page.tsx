@@ -6,6 +6,8 @@ import { AdminForm } from "@/components/admin/simple-forms";
 import { Card, PageHeader, StatusBadge, Table } from "@/components/ui/misc";
 import { Field, Input, Select } from "@/components/ui/form";
 import { grantEntitlementAction, grantMembershipAction, resetDownloadsAction, setCustomerStatusAction, setEntitlementStatusAction, setRoleAction } from "@/actions/admin/customers";
+import { deleteCustomerAction, updateCustomerProfileAction } from "@/actions/admin/manage";
+import { RowActions } from "@/components/admin/row-actions";
 import { formatDate, formatMoney, type Currency } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -27,14 +29,39 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
   ]);
   if (!c) notFound();
   const role = c.user_roles?.role ?? "customer";
+  const canDelete = me.id !== c.id && (role === "customer" || me.role === "super_admin");
 
   return (
     <div className="space-y-6">
-      <PageHeader title={c.full_name || c.email} description={`${c.email} · joined ${formatDate(c.created_at)} · role ${role}`} actions={<StatusBadge status={c.status} />} />
+      <PageHeader title={c.full_name || c.email} description={`${c.email} · joined ${formatDate(c.created_at)} · role ${role}`} actions={
+          <>
+            <StatusBadge status={c.status} />
+            {canDelete ? (
+              <RowActions
+                deleteAction={deleteCustomerAction}
+                id={c.id}
+                idField="user_id"
+                deleteLabel="Delete account"
+                confirm={`Permanently delete ${c.email}? Their downloads, licenses and tickets are removed; orders and invoices are kept. This cannot be undone.`}
+              />
+            ) : null}
+          </>
+        }
+      />
 
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="p-5">
           <h2 className="mb-3 font-semibold">Account</h2>
+          <AdminForm action={updateCustomerProfileAction} submitLabel="Save details" submitVariant="outline">
+            <input type="hidden" name="user_id" value={c.id} />
+            <Field label="Full name" name="full_name">
+              <Input id="cust-name" name="full_name" defaultValue={c.full_name ?? ""} required />
+            </Field>
+            <Field label="Phone" name="phone">
+              <Input id="cust-phone" name="phone" type="tel" defaultValue={c.phone ?? ""} />
+            </Field>
+          </AdminForm>
+          <div className="my-4 border-t border-line" />
           <p className="text-sm text-muted">Phone: {c.phone ?? "—"}</p>
           {c.suspended_reason ? <p className="mt-1 text-sm text-danger">Suspended: {c.suspended_reason}</p> : null}
           {c.deletion_requested_at ? <p className="mt-1 text-sm text-danger">Deletion requested {formatDate(c.deletion_requested_at)}</p> : null}

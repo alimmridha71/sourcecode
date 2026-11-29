@@ -2,7 +2,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { AdminForm } from "@/components/admin/simple-forms";
 import { Alert, Badge, Card, PageHeader, Table } from "@/components/ui/misc";
 import { Checkbox, Field, Input, Select } from "@/components/ui/form";
-import { ConfirmSubmit } from "@/components/ui/submit-button";
+import { RowActions } from "@/components/admin/row-actions";
+import { Pencil } from "lucide-react";
 import { deleteCouponAction, saveCouponAction } from "@/actions/admin/catalog-extras";
 import { formatDate, formatMoney } from "@/lib/utils";
 import type { Tables } from "@/types/database";
@@ -112,7 +113,7 @@ export default async function AdminCoupons({ searchParams }: { searchParams: Pro
             <th>Used</th>
             <th>Expires</th>
             <th>Status</th>
-            <th />
+            <th className="text-right">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -128,20 +129,19 @@ export default async function AdminCoupons({ searchParams }: { searchParams: Pro
               <td>{c.expires_at ? formatDate(c.expires_at) : "—"}</td>
               <td>{c.is_active ? <Badge tone="success">active</Badge> : <Badge>inactive</Badge>}</td>
               <td className="whitespace-nowrap">
-                <details>
-                  <summary className="cursor-pointer text-xs font-semibold text-brand-700">Edit</summary>
-                  <div className="mt-3 w-[min(90vw,900px)] rounded-lg border border-line bg-white p-4">
-                    <AdminForm action={saveCouponAction}>
-                      <CouponFields c={c} products={products ?? []} categories={categories ?? []} />
-                    </AdminForm>
-                    <form action={deleteCouponAction} className="mt-3">
-                      <input type="hidden" name="id" value={c.id} />
-                      <ConfirmSubmit message={`Delete coupon ${c.code}? Used coupons are deactivated instead.`} variant="ghost" size="sm" className="text-danger">
-                        Delete
-                      </ConfirmSubmit>
-                    </form>
-                  </div>
-                </details>
+                <div className="flex items-start justify-end gap-1.5">
+                  <details className="group">
+                    <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-xs font-semibold hover:bg-brand-50 [&::-webkit-details-marker]:hidden">
+                      <Pencil className="size-3.5" aria-hidden /> Edit
+                    </summary>
+                    <div className="mt-2 w-[min(90vw,900px)] rounded-lg border border-line bg-white p-4 shadow-[var(--shadow-card-hover)]">
+                      <AdminForm action={saveCouponAction}>
+                        <CouponFields c={c} products={products ?? []} categories={categories ?? []} />
+                      </AdminForm>
+                    </div>
+                  </details>
+                  <RowActions deleteAction={deleteCouponAction} id={c.id} confirm={`Delete coupon ${c.code}? Coupons that were already used are deactivated instead.`} />
+                </div>
               </td>
             </tr>
           ))}

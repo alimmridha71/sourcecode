@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { PageHeader, Pagination, StatusBadge, Table, Badge } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
 import { formatDate, formatMoney } from "@/lib/utils";
+import { RowActions } from "@/components/admin/row-actions";
+import { deleteProductAction } from "@/actions/admin/products";
 
 export const dynamic = "force-dynamic";
 const PER = 25;
@@ -39,6 +41,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
             <th>Sales</th>
             <th>Status</th>
             <th>Updated</th>
+            <th className="text-right">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -61,6 +64,9 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
                 <StatusBadge status={p.status} />
               </td>
               <td>{formatDate(p.updated_at)}</td>
+              <td>
+                <RowActions editHref={`/admin/products/${p.id}`} deleteAction={deleteProductAction} id={p.id} confirm={`Delete “${p.title}”? Products that have sales are archived instead, so buyers keep their downloads.`} />
+              </td>
             </tr>
           ))}
         </tbody>

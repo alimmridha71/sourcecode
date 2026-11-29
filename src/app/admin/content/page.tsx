@@ -2,8 +2,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { AdminForm } from "@/components/admin/simple-forms";
 import { Badge, Card, PageHeader } from "@/components/ui/misc";
 import { Checkbox, Field, Input, Textarea } from "@/components/ui/form";
-import { ConfirmSubmit } from "@/components/ui/submit-button";
 import { deleteFaqAction, saveFaqAction, savePageAction, saveSectionAction } from "@/actions/admin/content";
+import { deletePageAction, deleteSectionAction } from "@/actions/admin/manage";
+import { RowActions } from "@/components/admin/row-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,8 @@ export default async function AdminContent() {
                   <span className="flex gap-2">
                     <Badge>#{s.sort_order}</Badge>
                     {s.is_active ? <Badge tone="success">visible</Badge> : <Badge>hidden</Badge>}
+                    <span className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-xs font-semibold">Edit ▾</span>
+                    <RowActions deleteAction={deleteSectionAction} id={s.id} confirm={`Delete the “${s.title || s.key}” homepage section? Tip: untick “Visible” to hide it without deleting.`} />
                   </span>
                 </summary>
                 <div className="border-t border-line p-4">
@@ -79,8 +82,14 @@ export default async function AdminContent() {
           {(faqs ?? []).map((f) => (
             <li key={f.id}>
               <details className="rounded-xl border border-line bg-white">
-                <summary className="cursor-pointer p-4 font-medium">
-                  {f.question} {!f.is_active ? <Badge>hidden</Badge> : null}
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-medium [&::-webkit-details-marker]:hidden">
+                  <span>
+                    {f.question} {!f.is_active ? <Badge>hidden</Badge> : null}
+                  </span>
+                  <span className="flex items-center gap-2">
+                    <span className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-xs font-semibold">Edit ▾</span>
+                    <RowActions deleteAction={deleteFaqAction} id={f.id} confirm="Delete this FAQ?" />
+                  </span>
                 </summary>
                 <div className="border-t border-line p-4">
                   <AdminForm action={saveFaqAction}>
@@ -96,10 +105,6 @@ export default async function AdminContent() {
                     </Field>
                     <Checkbox name="is_active" label="Visible" defaultChecked={f.is_active} />
                   </AdminForm>
-                  <form action={deleteFaqAction} className="mt-2">
-                    <input type="hidden" name="id" value={f.id} />
-                    <ConfirmSubmit message="Delete this FAQ?" variant="ghost" size="sm" className="text-danger">Delete</ConfirmSubmit>
-                  </form>
                 </div>
               </details>
             </li>
@@ -113,7 +118,15 @@ export default async function AdminContent() {
           {[...(pages ?? []), null].map((pg) => (
             <li key={pg?.id ?? "new"}>
               <details className="rounded-xl border border-line bg-white" open={!pg ? false : undefined}>
-                <summary className="cursor-pointer p-4 font-medium">{pg ? `${pg.title} (/pages/${pg.slug})` : "+ New page"}</summary>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-medium [&::-webkit-details-marker]:hidden">
+                  <span>{pg ? `${pg.title} (/pages/${pg.slug})` : "+ New page"}</span>
+                  {pg ? (
+                    <span className="flex items-center gap-2">
+                      <span className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-xs font-semibold">Edit ▾</span>
+                      <RowActions deleteAction={deletePageAction} id={pg.id} confirm={`Delete the page “${pg.title}”? Footer links to it will show “not found”.`} />
+                    </span>
+                  ) : null}
+                </summary>
                 <div className="border-t border-line p-4">
                   <AdminForm action={savePageAction}>
                     {pg ? <input type="hidden" name="id" value={pg.id} /> : null}

@@ -3,11 +3,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { PageHeader, Pagination, StatusBadge, Table, Badge } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
 import { formatDate } from "@/lib/utils";
+import { RowActions } from "@/components/admin/row-actions";
+import { deleteCustomerAction } from "@/actions/admin/manage";
+import { Alert } from "@/components/ui/misc";
 
 export const dynamic = "force-dynamic";
 const PER = 30;
 
-export default async function AdminCustomers({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; page?: string }> }) {
+export default async function AdminCustomers({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; page?: string; deleted?: string }> }) {
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const db = createAdminClient();
@@ -22,6 +25,7 @@ export default async function AdminCustomers({ searchParams }: { searchParams: P
   return (
     <div>
       <PageHeader title="Customers" description={`${count ?? 0} accounts`} />
+      {sp.deleted ? <Alert tone="success" className="mb-4">Account deleted. Its orders and invoices were kept for your records.</Alert> : null}
       <form className="mb-4 flex flex-wrap gap-2">
         <input name="q" defaultValue={sp.q} placeholder="Email, name or phone" className="h-10 w-64 rounded-lg border border-line bg-white px-3 text-sm" />
         <select name="status" defaultValue={sp.status ?? ""} className="h-10 rounded-lg border border-line bg-white px-2 text-sm">
@@ -39,6 +43,7 @@ export default async function AdminCustomers({ searchParams }: { searchParams: P
             <th>Role</th>
             <th>Status</th>
             <th>Joined</th>
+            <th className="text-right">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -59,6 +64,9 @@ export default async function AdminCustomers({ searchParams }: { searchParams: P
                 {c.deletion_requested_at ? <Badge tone="danger" className="ml-1">deletion requested</Badge> : null}
               </td>
               <td>{formatDate(c.created_at)}</td>
+              <td>
+                <RowActions editHref={`/admin/customers/${c.id}`} deleteAction={deleteCustomerAction} id={c.id} idField="user_id" confirm={`Permanently delete the account ${c.email}? Their downloads, licenses and tickets are removed; orders and invoices are kept. This cannot be undone.`} />
+              </td>
             </tr>
           ))}
         </tbody>

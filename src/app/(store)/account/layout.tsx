@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Crown, Download, Heart, History, KeyRound, LayoutDashboard, LifeBuoy, LogOut, Package, Shield, Star, UserRound } from "lucide-react";
+import { Crown, Download, Heart, History, KeyRound, LayoutDashboard, LifeBuoy, LogOut, Package, Shield, ShieldCheck, Star, UserRound } from "lucide-react";
 import { SidebarNav } from "@/components/dashboard/sidebar-nav";
-import { requireUser } from "@/lib/auth/session";
+import { isAdminRole, requireUser } from "@/lib/auth/session";
 import { logoutAction } from "@/actions/auth";
 
 export const metadata: Metadata = { title: "My account", robots: { index: false, follow: false } };
@@ -9,6 +9,7 @@ export const metadata: Metadata = { title: "My account", robots: { index: false,
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser("/account");
   const items = [
+    ...(isAdminRole(user.role) ? [{ href: "/admin", label: "Admin Panel", icon: <ShieldCheck /> }] : []),
     { href: "/account", label: "Overview", icon: <LayoutDashboard />, exact: true },
     { href: "/account/orders", label: "My Orders", icon: <Package /> },
     { href: "/account/downloads", label: "My Downloads", icon: <Download /> },

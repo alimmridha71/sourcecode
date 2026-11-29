@@ -4,6 +4,7 @@ import { Badge, Card, PageHeader } from "@/components/ui/misc";
 import { Checkbox, Field, Input, Select } from "@/components/ui/form";
 import { ConfirmSubmit } from "@/components/ui/submit-button";
 import { deleteCategoryAction, moveCategoryAction, saveCategoryAction } from "@/actions/admin/products";
+import { RowActions } from "@/components/admin/row-actions";
 import type { Tables } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -79,6 +80,8 @@ export default async function AdminCategories() {
                   {!c.is_active ? <Badge>hidden</Badge> : null}
                   {c.is_featured ? <Badge tone="brand">featured</Badge> : null}
                   <Badge>{countFor(c.id)} products</Badge>
+                  <span className="inline-flex h-8 items-center gap-1 rounded-lg border border-line bg-white px-2.5 text-xs font-semibold">Edit ▾</span>
+                  <RowActions deleteAction={deleteCategoryAction} id={c.id} confirm={`Delete category “${c.name}”? Its products stay, but become uncategorised.`} />
                   <form action={moveCategoryAction}>
                     <input type="hidden" name="id" value={c.id} />
                     <input type="hidden" name="dir" value="up" />

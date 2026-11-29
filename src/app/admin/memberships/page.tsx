@@ -5,6 +5,8 @@ import { Badge, Card, PageHeader, Pagination, StatusBadge, Table } from "@/compo
 import { Input, Select } from "@/components/ui/form";
 import { buttonVariants } from "@/components/ui/button";
 import { extendMembershipAction, setMembershipStatusAction } from "@/actions/admin/customers";
+import { deletePlanAction } from "@/actions/admin/manage";
+import { RowActions } from "@/components/admin/row-actions";
 import { formatDate, formatMoney } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -36,9 +38,9 @@ export default async function AdminMemberships({ searchParams }: { searchParams:
               <p className="text-xs text-muted">
                 {p.interval} · {p.all_eligible_products ? "all eligible products" : `${p.membership_products.length} products`} · {p.daily_download_limit ?? "∞"}/day · {p.store_discount_percent}% store discount
               </p>
-              <Link href={`/admin/memberships/plans/${p.id}`} className="mt-3 inline-block text-sm font-semibold text-brand-700">
-                Edit plan →
-              </Link>
+              <div className="mt-3 flex justify-start">
+                <RowActions editHref={`/admin/memberships/plans/${p.id}`} deleteAction={deletePlanAction} id={p.id} confirm={`Delete plan “${p.name}”? If anyone has bought it, it is hidden instead so their access keeps working.`} />
+              </div>
             </Card>
           </li>
         ))}

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PageHeader, StatusBadge, Table } from "@/components/ui/misc";
 import { formatDate } from "@/lib/utils";
+import { RowActions } from "@/components/admin/row-actions";
+import { deleteTicketAction } from "@/actions/admin/manage";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +34,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
             <th>Priority</th>
             <th>Status</th>
             <th>Updated</th>
+            <th className="text-right">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -47,6 +50,9 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
               <td className={`capitalize ${prio[t.priority]}`}>{t.priority}</td>
               <td><StatusBadge status={t.status} /></td>
               <td>{formatDate(t.updated_at, true)}</td>
+              <td>
+                <RowActions editHref={`/admin/support/${t.id}`} editLabel="Open" deleteAction={deleteTicketAction} id={t.id} idField="ticket_id" confirm={`Delete ticket ${t.ticket_number} and its messages?`} />
+              </td>
             </tr>
           ))}
         </tbody>
