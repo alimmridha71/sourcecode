@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #f6effe;
+  --color-brand-100: #ecdcfc;
+  --color-brand-200: #d8b9f9;
+  --color-brand-500: #8a2be6;
+  --color-brand-600: #7915df;
+  --color-brand-700: #720eec;
+  --color-brand-800: #5a0bb8;
+  --color-accent-500: #e03ac4;
+  --color-ink: #25212c;
+  --color-ink-soft: #3a3542;
+  --color-muted: #767676;
+  --color-line: #ece8f3;
+  --color-surface: #fcfbfe;
+  --color-success: #13804b;
+  --color-warning: #a16207;
+  --color-danger: #c0262d;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-bangla: var(--font-bangla), var(--font-inter), sans-serif;
+
+  --radius-card: 12px;
+  --shadow-card: 0 1px 2px rgb(37 33 44 / 0.04), 0 4px 16px rgb(37 33 44 / 0.06);
+  --shadow-card-hover: 0 2px 4px rgb(37 33 44 / 0.05), 0 12px 32px rgb(121 21 223 / 0.12);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  html[lang="bn"] body {
+    font-family: var(--font-bangla);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-brand-100);
+  }
+}
+
+@utility container-page {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (min-width: 640px) {
+    padding-inline: 1.5rem;
+  }
+}
+
+@utility brand-gradient {
+  background-image: linear-gradient(105deg, #6908e7, #e03ac4);
+}
+
+@utility brand-gradient-text {
+  background-image: linear-gradient(105deg, #6908e7, #e03ac4);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility gradient-border {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(100deg, #6714df, #e043bc) border-box;
+}
+
+.prose-content p {
+  margin: 0 0 0.9rem;
+  line-height: 1.75;
+}
+.prose-content h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 1.5rem 0 0.6rem;
+}
+.prose-content ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+  margin-bottom: 1rem;
+}
+.prose-content li {
+  margin: 0.25rem 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

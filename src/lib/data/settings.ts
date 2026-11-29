@@ -1,0 +1,54 @@
+import "server-only";
+import { cache } from "react";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isSupabaseConfigured } from "@/lib/env";
+
+export type SiteSettings = {
+  brand: { name: string; tagline: string; logo_url: string | null; primary_color: string; accent_color: string };
+  contact: { email: string; phone: string; whatsapp: string; address: string };
+  social: Record<string, string | null>;
+  currency: { default: "BDT" | "USD"; usd_rate: number };
+  tax: { enabled: boolean; rate_percent: number; label: string; inclusive: boolean };
+  checkout: { guest_checkout_enabled: boolean };
+  payments: Record<string, boolean>;
+  seo: { title: string; description: string; og_image: string | null };
+  maintenance: { enabled: boolean; message: string };
+  footer: { about: string; copyright: string };
+  security: { download_url_ttl_seconds: number; downloads_per_hour: number };
+  membership: { allow_plan_change: boolean };
+};
+
+export const DEFAULT_SETTINGS: SiteSettings = {
+  brand: { name: "SourceHub", tagline: "Premium Source Code Marketplace", logo_url: null, primary_color: "#7915DF", accent_color: "#E03AC4" },
+  contact: { email: "support@example.com", phone: "", whatsapp: "", address: "" },
+  social: {},
+  currency: { default: "BDT", usd_rate: 122 },
+  tax: { enabled: false, rate_percent: 0, label: "VAT", inclusive: false },
+  checkout: { guest_checkout_enabled: true },
+  payments: { sslcommerz: true, bkash: true, stripe: true, nagad: false },
+  seo: {
+    title: "SourceHub — Premium Source Code Marketplace",
+    description: "Buy and download premium website source code, SaaS templates, WordPress themes and plugins.",
+    og_image: null,
+  },
+  maintenance: { enabled: false, message: "We are performing scheduled maintenance." },
+  footer: { about: "Premium source code and digital products.", copyright: "All rights reserved." },
+  security: { download_url_ttl_seconds: 300, downloads_per_hour: 30 },
+  membership: { allow_plan_change: true },
+};
+
+/** All settings (public and private) — server use only. */
+export const getSettings = cache(async (): Promise<SiteSettings> => {
+  if (!isSupabaseConfigured()) return DEFAULT_SETTINGS;
+  const { data, error } = await createAdminClient().from("site_settings").select("key, value");
+  if (error || !data) return DEFAULT_SETTINGS;
+  const merged: Record<string, unknown> = { ...DEFAULT_SETTINGS };
+  for (const row of data) {
+    const def = (DEFAULT_SETTINGS as Record<string, unknown>)[row.key];
+    merged[row.key] = def && typeof def === "object" && row.value && typeof row.value === "object" ? { ...def, ...(row.value as object) } : row.value;
+  }
+  return merged as SiteSettings;
+});
+
+export const SETTINGS_KEYS = Object.keys(DEFAULT_SETTINGS) as (keyof SiteSettings)[];
+export const PRIVATE_SETTINGS_KEYS: (keyof SiteSettings)[] = ["security"];

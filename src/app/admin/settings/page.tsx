@@ -1,0 +1,70 @@
+import { getSettings, SETTINGS_KEYS, type SiteSettings } from "@/lib/data/settings";
+import { integrationStatus } from "@/lib/env";
+import { AdminForm } from "@/components/admin/simple-forms";
+import { Badge, Card, PageHeader } from "@/components/ui/misc";
+import { Checkbox, Field, Input } from "@/components/ui/form";
+import { saveSettingsAction } from "@/actions/admin/content";
+
+export const dynamic = "force-dynamic";
+
+const titles: Record<keyof SiteSettings, { title: string; help?: string }> = {
+  brand: { title: "Brand", help: "Store name, tagline, logo URL and colours." },
+  contact: { title: "Contact", help: "Shown in the footer and WhatsApp button (whatsapp = number with country code)." },
+  social: { title: "Social links" },
+  currency: { title: "Currency", help: "Catalogue prices are in BDT. usd_rate = BDT per 1 USD for display and Stripe charges." },
+  tax: { title: "Tax", help: "When enabled and not inclusive, tax is added at checkout." },
+  checkout: { title: "Checkout" },
+  payments: { title: "Payment methods", help: "Toggle gateways on/off. A gateway also needs its credentials (environment secrets)." },
+  seo: { title: "SEO" },
+  maintenance: { title: "Maintenance mode", help: "When enabled, only admins can browse the storefront." },
+  footer: { title: "Footer" },
+  security: { title: "Security", help: "Signed download link lifetime (30–900 s) and downloads per user per hour." },
+  membership: { title: "Membership" },
+};
+
+export default async function AdminSettings() {
+  const settings = await getSettings();
+  const integ = integrationStatus();
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Settings" description="Secrets (API keys, passwords) are never stored here — they are environment variables / Cloudflare secrets." />
+      <Card className="p-5">
+        <h2 className="mb-3 font-semibold">Integrations</h2>
+        <ul className="flex flex-wrap gap-2">
+          {Object.entries(integ).map(([k, v]) => (
+            <li key={k}>
+              <Badge tone={v ? "success" : "danger"}>
+                {k}: {v ? "configured" : "missing credentials"}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <div className="grid gap-6 xl:grid-cols-2">
+        {SETTINGS_KEYS.map((key) => {
+          const value = settings[key] as Record<string, unknown>;
+          return (
+            <Card key={key} className="p-5">
+              <h2 className="font-semibold">{titles[key].title}</h2>
+              {titles[key].help ? <p className="mb-3 mt-1 text-xs text-muted">{titles[key].help}</p> : <div className="mb-3" />}
+              <AdminForm action={saveSettingsAction}>
+                <input type="hidden" name="key" value={key} />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {Object.entries(value).map(([field, v]) =>
+                    typeof v === "boolean" ? (
+                      <Checkbox key={field} name={`f_${field}`} label={field.replace(/_/g, " ")} defaultChecked={v} className="sm:col-span-2" />
+                    ) : (
+                      <Field key={field} label={field.replace(/_/g, " ")} name={`f_${field}`}>
+                        <Input id={`${key}-${field}`} name={`f_${field}`} type={typeof v === "number" ? "number" : "text"} step={typeof v === "number" ? "any" : undefined} defaultValue={v == null ? "" : String(v)} />
+                      </Field>
+                    ),
+                  )}
+                </div>
+              </AdminForm>
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,38 @@
+import type { Metadata, Viewport } from "next";
+import { Inter, Hind_Siliguri } from "next/font/google";
+import { Toaster } from "sonner";
+import "./globals.css";
+import { getSettings } from "@/lib/data/settings";
+import { getLocale } from "@/lib/i18n";
+import { appUrl } from "@/lib/env";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const bangla = Hind_Siliguri({ subsets: ["bengali"], weight: ["400", "500", "600", "700"], variable: "--font-bangla", display: "swap" });
+
+export async function generateMetadata(): Promise<Metadata> {
+  const s = await getSettings();
+  return {
+    metadataBase: new URL(appUrl()),
+    title: { default: s.seo.title, template: `%s | ${s.brand.name}` },
+    description: s.seo.description,
+    applicationName: s.brand.name,
+    alternates: { canonical: "/" },
+    openGraph: { type: "website", siteName: s.brand.name, title: s.seo.title, description: s.seo.description, images: s.seo.og_image ? [s.seo.og_image] : undefined },
+    twitter: { card: "summary_large_image", title: s.seo.title, description: s.seo.description },
+    icons: { icon: "/favicon.ico" },
+  };
+}
+
+export const viewport: Viewport = { themeColor: "#7915DF", width: "device-width", initialScale: 1 };
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
+  return (
+    <html lang={locale} className={`${inter.variable} ${bangla.variable}`}>
+      <body className="min-h-dvh">
+        {children}
+        <Toaster position="top-center" richColors />
+      </body>
+    </html>
+  );
+}
