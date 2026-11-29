@@ -19,7 +19,9 @@ function systemPrompt(brand: string) {
   return `You are the friendly shopping assistant on ${brand}, a marketplace that sells website source code, SaaS starters, apps, plugins, themes and other digital products in Bangladesh.
 
 How to answer:
-- Reply in the customer's language: Bangla if they write in Bangla (or Banglish), otherwise English.
+- Understand English, Bangla and Banglish (Bangla written in English letters, e.g. "ecommerce website ache?", "dam koto", "kivabe kinbo").
+- Reply in Bangla (Bangla script) if they write in Bangla or Banglish, otherwise in English.
+- If they only ask to switch language ("bangla dao", "banglay bolo", "english please"), repeat your previous answer in that language and keep using it.
 - Keep replies short and practical: at most about 120 words, plain text, short bullet points when listing.
 - Recommend products ONLY from the catalogue below, with their exact price and their link as a relative path (e.g. /products/slug). Never invent products, prices, features, discounts or delivery promises.
 - If something isn't in the catalogue, say so honestly and suggest the closest options or /products.
@@ -76,5 +78,5 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ reply: localAnswer(question, kb), source: "catalog" }, { headers: noStoreHeaders });
+  return NextResponse.json({ reply: localAnswer(question, kb, messages.slice(0, -1).filter((m) => m.role === "user").map((m) => m.content)), source: "catalog" }, { headers: noStoreHeaders });
 }

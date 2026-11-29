@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { knowledgeText, localAnswer, type Knowledge } from "@/lib/assistant/local";
+import { detectLang, knowledgeText, localAnswer, type Knowledge } from "@/lib/assistant/local";
 import { youtubeId } from "@/lib/youtube";
 
 const kb: Knowledge = {
@@ -43,6 +43,48 @@ describe("catalogue assistant (no AI key)", () => {
     expect(t).toContain("/products/shopnest");
     expect(t).toContain("/products/dashly");
     expect(t).toContain("bKash (Send Money)");
+  });
+});
+
+describe("English, Bangla and Banglish", () => {
+  it("detects Banglish and answers in Bangla", () => {
+    expect(detectLang("ecommerce website ache?")).toBe("bn");
+    expect(detectLang("dam koto?")).toBe("bn");
+    expect(detectLang("Do you have a laravel website?")).toBe("en");
+    const a = localAnswer("laravel ecommerce website ache?", kb);
+    expect(a).toContain("/products/shopnest");
+    expect(a).toContain("এগুলো আপনার কাজে লাগতে পারে");
+    expect(a).toContain("আগে ৳2,000");
+  });
+  it("understands Bangla product words", () => {
+    expect(localAnswer("ই-কমার্স ওয়েবসাইট আছে?", kb)).toContain("/products/shopnest");
+    expect(localAnswer("ড্যাশবোর্ড চাই", kb)).toContain("/products/dashly");
+  });
+  it("Banglish intents: membership, buying, download", () => {
+    expect(localAnswer("membership koto taka?", kb)).toContain("একবারই পেমেন্ট");
+    expect(localAnswer("kivabe kinbo?", kb)).toContain("পেমেন্ট করা যায়");
+    expect(localAnswer("download kothay pabo", kb)).toContain("/account/downloads");
+  });
+  it('"bangla dao" repeats the previous answer in Bangla', () => {
+    const history = ["Do you have a laravel ecommerce website?"];
+    const a = localAnswer("bangla dao", kb, history);
+    expect(a).toContain("এগুলো আপনার কাজে লাগতে পারে");
+    expect(a).toContain("/products/shopnest");
+    expect(localAnswer("বাংলায় বলো", kb, ["membership price?"])).toContain("মেম্বারশিপ প্ল্যান");
+  });
+  it('"english please" switches back, and the chosen language sticks for short follow-ups', () => {
+    expect(localAnswer("english e bolo", kb, ["membership koto?"])).toContain("Our membership plans");
+    expect(localAnswer("laravel", kb, ["bangla dao"])).toContain("এগুলো আপনার কাজে লাগতে পারে");
+  });
+  it('"dam koto?" uses the earlier product question, or shows the price range', () => {
+    expect(localAnswer("dam koto?", kb, ["laravel ecommerce ache?"])).toContain("৳1,800");
+    expect(localAnswer("dam koto?", kb)).toContain("দাম ৳1,800");
+    expect(localAnswer("price?", kb)).toContain("Our products cost ৳1,800");
+  });
+  it("language request with nothing before it", () => {
+    expect(localAnswer("bangla dao", kb)).toContain("বাংলায় বলছি");
+    expect(localAnswer("hi", kb)).toContain("Welcome");
+    expect(localAnswer("assalamu alaikum", kb, [])).toBeTruthy();
   });
 });
 
