@@ -172,6 +172,96 @@ export type Database = {
           },
         ]
       }
+      checkout_leads: {
+        Row: {
+          id: string
+          session_key: string
+          user_id: string | null
+          name: string | null
+          email: string | null
+          phone: string | null
+          phone_key: string | null
+          items: Json
+          total: number
+          currency: string
+          plan_slug: string | null
+          status: Database["public"]["Enums"]["lead_status"]
+          order_id: string | null
+          note: string | null
+          contacted_at: string | null
+          converted_at: string | null
+          webhook_sent_at: string | null
+          ip: string | null
+          user_agent: string | null
+          last_activity_at: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          session_key: string
+          user_id?: string | null
+          name?: string | null
+          email?: string | null
+          phone?: string | null
+          phone_key?: string | null
+          items?: Json
+          total?: number
+          currency?: string
+          plan_slug?: string | null
+          status?: Database["public"]["Enums"]["lead_status"]
+          order_id?: string | null
+          note?: string | null
+          contacted_at?: string | null
+          converted_at?: string | null
+          webhook_sent_at?: string | null
+          ip?: string | null
+          user_agent?: string | null
+          last_activity_at?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          session_key?: string
+          user_id?: string | null
+          name?: string | null
+          email?: string | null
+          phone?: string | null
+          phone_key?: string | null
+          items?: Json
+          total?: number
+          currency?: string
+          plan_slug?: string | null
+          status?: Database["public"]["Enums"]["lead_status"]
+          order_id?: string | null
+          note?: string | null
+          contacted_at?: string | null
+          converted_at?: string | null
+          webhook_sent_at?: string | null
+          ip?: string | null
+          user_agent?: string | null
+          last_activity_at?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkout_leads_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkout_leads_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       coupon_redemptions: {
         Row: {
           id: string
@@ -2120,6 +2210,7 @@ export type Database = {
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       mark_order_paid: { Args: { p_order_id: string; p_payment_id: string; p_txn_id: string; p_amount: number; p_currency: string; p_raw?: Json; p_actor?: string }; Returns: Json }
       mark_order_refunded: { Args: { p_order_id: string; p_amount: number; p_actor: string; p_reason?: string }; Returns: Json }
+      phone_key: { Args: { p: string }; Returns: string }
       record_product_view: { Args: { p_product: string }; Returns: undefined }
     }
     Enums: {
@@ -2128,6 +2219,7 @@ export type Database = {
       coupon_type: "percentage" | "fixed"
       entitlement_source: "purchase" | "admin_grant"
       entitlement_status: "active" | "revoked" | "expired"
+      lead_status: "incomplete" | "contacted" | "converted" | "lost"
       license_status: "active" | "revoked" | "expired"
       license_type: "regular" | "extended" | "developer"
       membership_status: "active" | "expired" | "cancelled" | "revoked"

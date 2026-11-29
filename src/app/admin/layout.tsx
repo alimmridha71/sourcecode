@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BarChart3, CreditCard, FileText, Video, FolderTree, Crown, LifeBuoy, Mail, Package, ScrollText, Settings, ShoppingBag, Star, TicketPercent, Users, ExternalLink } from "lucide-react";
+import { BarChart3, CreditCard, FileText, Video, FolderTree, Crown, LifeBuoy, Mail, Package, ScrollText, Settings, ShoppingBag, ShoppingCart, Star, TicketPercent, Users, ExternalLink } from "lucide-react";
 import { SidebarNav } from "@/components/dashboard/sidebar-nav";
 import { requireAdmin } from "@/lib/auth/session";
 import { getSettings } from "@/lib/data/settings";
@@ -14,6 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/products", label: "Products", icon: <Package /> },
     { href: "/admin/categories", label: "Categories", icon: <FolderTree /> },
     { href: "/admin/orders", label: "Orders", icon: <ShoppingBag /> },
+    { href: "/admin/incomplete-orders", label: "Incomplete orders", icon: <ShoppingCart /> },
     { href: "/admin/payments", label: "Payments", icon: <CreditCard /> },
     { href: "/admin/customers", label: "Customers", icon: <Users /> },
     { href: "/admin/memberships", label: "Memberships", icon: <Crown /> },

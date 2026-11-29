@@ -69,7 +69,8 @@ test.describe("public storefront", () => {
     await expect(page).toHaveURL(/\/cart/);
     await page.goto("/checkout");
     const radios = page.getByRole("radio");
-    if ((await radios.count()) === 0) await expect(page.getByText(/Online payments are not available yet/i)).toBeVisible();
+    // With no payment method switched on, the buyer either sees the notice or the "call me back" form (incomplete orders tracker).
+    if ((await radios.count()) === 0) await expect(page.getByText(/Online payments are not available yet|অর্ডার করতে আপনার নম্বর দিন/i)).toBeVisible();
   });
 
   test("no horizontal overflow on key pages", async ({ page }) => {

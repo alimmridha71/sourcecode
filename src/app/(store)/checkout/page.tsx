@@ -9,7 +9,7 @@ import { getSettings } from "@/lib/data/settings";
 import { availableProviders } from "@/lib/payments/registry";
 import { manualMethods } from "@/lib/payments/manual";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { CheckoutForm } from "@/components/checkout/checkout-form";
+import { CallbackRequestForm, CheckoutForm } from "@/components/checkout/checkout-form";
 import { CouponForm } from "@/components/cart/coupon-form";
 import { OrderSummary } from "@/components/cart/order-summary";
 import { Alert, Card } from "@/components/ui/misc";
@@ -93,6 +93,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
               idempotencyKey={crypto.randomUUID()}
               plan={planSlug}
               emailLocked={Boolean(user)}
+              captureNotice={settings.recovery?.enabled ? settings.recovery.capture_notice || "" : null}
               defaults={{
                 name: user?.profile.full_name ?? "",
                 email: user?.email ?? "",
@@ -102,6 +103,13 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
                 city: billing.city ?? "",
                 country: billing.country ?? "",
               }}
+            />
+          ) : settings.recovery?.enabled ? (
+            <CallbackRequestForm
+              plan={planSlug}
+              notice={settings.recovery.capture_notice}
+              whatsapp={settings.contact.whatsapp}
+              defaults={{ name: user?.profile.full_name ?? "", email: user?.email ?? "", phone: user?.profile.phone ?? "" }}
             />
           ) : (
             <Alert tone="warning" title="Online payments are not available yet">

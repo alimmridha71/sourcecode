@@ -90,6 +90,8 @@ try {
       console.log("apply  seed.sql");
     }
   }
+  // Make the Supabase REST API see new tables/columns/relationships right away.
+  await db.query("notify pgrst, 'reload schema'");
   const rows = await db.query(
     "select (select count(*) from public.products)::int as products, (select count(*) from public.categories)::int as categories, (select count(*) from public.membership_plans)::int as plans",
   );

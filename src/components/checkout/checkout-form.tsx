@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Copy, Smartphone } from "lucide-react";
 import { ActionForm } from "@/components/ui/action-form";
 import { Field, Input } from "@/components/ui/form";
@@ -61,20 +61,53 @@ function ManualPayPanel({ m, total, fe }: { m: NonNullable<Method["manual"]>; to
   );
 }
 
+/**
+ * Incomplete orders tracker: sends name / email / phone to the server shortly after
+ * the buyer stops typing, so the shop can help if they never finish paying.
+ */
+function useLeadCapture(enabled: boolean, plan?: string) {
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const last = useRef("");
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+  const send = (root: HTMLElement) => {
+    const val = (n: string) => (root.querySelector<HTMLInputElement>(`[name="${n}"]`)?.value ?? "").trim();
+    const body = { name: val("customer_name"), email: val("customer_email"), phone: val("customer_phone"), plan: plan ?? "" };
+    const digits = body.phone.replace(/D/g, "");
+    if (digits.length < 10 && !/^[^@s]+@[^@s]+.[^@s]+$/.test(body.email)) return;
+    const sig = JSON.stringify(body);
+    if (sig === last.current) return;
+    last.current = sig;
+    void fetch("/api/checkout/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: sig, keepalive: true }).catch(() => undefined);
+  };
+  const schedule = (e: FormEvent<HTMLElement>, delay: number) => {
+    if (!enabled) return;
+    const root = e.currentTarget;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => send(root), delay);
+  };
+  return { onInput: (e: FormEvent<HTMLElement>) => schedule(e, 1200), onBlur: (e: FormEvent<HTMLElement>) => schedule(e, 100) };
+}
+
 export function CheckoutForm({
   methods,
   defaults,
   idempotencyKey,
   plan,
   emailLocked,
+  captureNotice,
 }: {
   methods: Method[];
   defaults: { name: string; email: string; phone: string; company: string; address: string; city: string; country: string };
   idempotencyKey: string;
   plan?: string;
   emailLocked: boolean;
+  /** When set, contact details are saved while typing (incomplete orders tracker) and this notice is shown. */
+  captureNotice?: string | null;
 }) {
   const [selected, setSelected] = useState(methods[0]?.id ?? "");
+  const capture = useLeadCapture(captureNotice != null, plan);
   const current = methods.find((m) => m.id === selected);
   return (
     <ActionForm action={placeOrderAction} className="space-y-6">
@@ -84,7 +117,7 @@ export function CheckoutForm({
           <>
             <input type="hidden" name="idempotency_key" value={idempotencyKey} />
             {plan ? <input type="hidden" name="plan" value={plan} /> : null}
-            <fieldset className="rounded-xl border border-line bg-white p-5">
+            <fieldset className="rounded-xl border border-line bg-white p-5" onInput={capture.onInput} onBlur={capture.onBlur}>
               <legend className="px-1 font-semibold">Your details</legend>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Full name" name="customer_name" error={fe.customer_name}>
@@ -109,6 +142,7 @@ export function CheckoutForm({
                   <Input id="country" name="country" autoComplete="country-name" defaultValue={defaults.country || "Bangladesh"} />
                 </Field>
               </div>
+              {captureNotice ? <p className="font-bangla mt-3 text-xs text-muted">{captureNotice}</p> : null}
             </fieldset>
 
             <fieldset className="rounded-xl border border-line bg-white p-5">
@@ -158,5 +192,62 @@ export function CheckoutForm({
         );
       }}
     </ActionForm>
+  );
+}
+
+/**
+ * Shown when no payment method is switched on yet: the buyer leaves a phone number
+ * (saved as an incomplete-order lead) and the shop calls them to finish the sale.
+ */
+export function CallbackRequestForm({ plan, notice, whatsapp, defaults }: { plan?: string; notice: string; whatsapp: string; defaults: { name: string; email: string; phone: string } }) {
+  const capture = useLeadCapture(true, plan);
+  const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const body = { name: String(fd.get("customer_name") ?? ""), email: String(fd.get("customer_email") ?? ""), phone: String(fd.get("customer_phone") ?? ""), plan: plan ?? "" };
+    if (body.phone.replace(/\D/g, "").length < 10) {
+      setState("error");
+      return;
+    }
+    setState("sending");
+    const res = await fetch("/api/checkout/lead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as { ok?: boolean } | null;
+    setState(data?.ok ? "done" : "error");
+  }
+  if (state === "done") {
+    return (
+      <div className="font-bangla rounded-xl border border-green-200 bg-green-50 p-5 text-sm">
+        <p className="font-semibold text-success">ধন্যবাদ! আমরা শিগগিরই আপনাকে কল করে অর্ডারটি সম্পন্ন করতে সাহায্য করবো।</p>
+        {whatsapp ? (
+          <a href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block font-semibold text-brand-700 underline">
+            এখনই WhatsApp-এ কথা বলুন
+          </a>
+        ) : null}
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={submit} onInput={capture.onInput} onBlur={capture.onBlur} className="space-y-4 rounded-xl border border-line bg-white p-5">
+      <div>
+        <h2 className="font-bangla font-semibold">অর্ডার করতে আপনার নম্বর দিন</h2>
+        <p className="font-bangla mt-1 text-sm text-muted">অনলাইন পেমেন্ট শিগগিরই চালু হচ্ছে। নম্বর দিলে আমরা কল করে bKash/Nagad-এ পেমেন্ট ও ডাউনলোড বুঝিয়ে দেবো।</p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Full name" name="customer_name">
+          <Input id="cb_name" name="customer_name" autoComplete="name" defaultValue={defaults.name} />
+        </Field>
+        <Field label="Phone / WhatsApp" name="customer_phone" error={state === "error" ? ["Enter a valid phone number, e.g. 01XXXXXXXXX"] : undefined}>
+          <Input id="cb_phone" name="customer_phone" type="tel" required inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" defaultValue={defaults.phone} />
+        </Field>
+        <Field label="Email (optional)" name="customer_email" className="sm:col-span-2">
+          <Input id="cb_email" name="customer_email" type="email" autoComplete="email" defaultValue={defaults.email} />
+        </Field>
+      </div>
+      <button type="submit" disabled={state === "sending"} className="brand-gradient font-bangla h-11 w-full rounded-lg font-semibold text-white disabled:opacity-60">
+        {state === "sending" ? "পাঠানো হচ্ছে…" : "কল করে অর্ডার নিন"}
+      </button>
+      {notice ? <p className="font-bangla text-xs text-muted">{notice}</p> : null}
+    </form>
   );
 }

@@ -19,6 +19,7 @@ import { checkoutSchema, zodFieldErrors, type ActionState } from "@/lib/validati
 import { isManualMethod, manualMethods, normalizeBdMobile, normalizeTrxId } from "@/lib/payments/manual";
 import { getServerEnv } from "@/lib/env";
 import type { PricingResult } from "@/lib/pricing";
+import { linkLeadToOrder } from "@/lib/commerce/leads-server";
 
 /**
  * Creates a PENDING order from server-side prices and redirects to the payment
@@ -146,6 +147,7 @@ export async function placeOrderAction(_: ActionState, fd: FormData): Promise<Ac
     await db.from("orders").update({ status: "cancelled", admin_note: "item insert failed" }).eq("id", order.id);
     return { error: "Could not create your order. Please try again." };
   }
+  await linkLeadToOrder(order.id).catch(() => undefined);
 
   await safeSend(input.customer_email, {
     template: "order_confirmation",

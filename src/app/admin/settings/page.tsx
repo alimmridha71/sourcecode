@@ -33,6 +33,10 @@ const titles: Record<keyof SiteSettings, { title: string; help?: string }> = {
     title: "AI chat assistant",
     help: "Chat bubble on every page. Without ANTHROPIC_API_KEY it answers from your products, plans and FAQs; with the key it uses Claude for natural conversations.",
   },
+  recovery: {
+    title: "Incomplete orders tracker",
+    help: "Saves the name, phone and email a buyer types at checkout so you can follow up if they don't pay (Admin → Incomplete orders). Template placeholders: {name} {product} {total} {link} {site}. webhook_url (optional, https) = an n8n / Make / Zapier webhook that receives each lead after webhook_delay_minutes of no activity.",
+  },
   manual_payment: {
     title: "Manual bKash / Nagad payment (Send Money + TrxID)",
     help: "Customers send money to your number and enter the Transaction ID. You check your bKash/Nagad app, then confirm the order in Admin → Orders. Numbers must look like 01XXXXXXXXX. account_type: personal (Send Money) or merchant (Payment).",

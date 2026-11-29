@@ -285,3 +285,44 @@ describe("rate limiting", () => {
     expect(results).toEqual([true, true, true, false]);
   });
 });
+
+describe("incomplete orders tracker (checkout_leads)", () => {
+  it("only admins can read leads; browser roles cannot insert them", async () => {
+    await db.query("insert into public.checkout_leads (session_key, name, phone, phone_key, email, total) values (gen_random_uuid()::text, 'Lead', '01711111111', public.phone_key('01711111111'), 'lead@example.com', 1800)");
+    await asUser(db, alice, async () => {
+      expect((await db.query("select id from public.checkout_leads")).rows).toHaveLength(0);
+      await expect(db.query("insert into public.checkout_leads (session_key) values ('x')")).rejects.toThrow(/permission denied/);
+    });
+    await asUser(db, admin, async () => {
+      expect((await db.query("select id from public.checkout_leads")).rows.length).toBeGreaterThan(0);
+    });
+  });
+
+  it("phone_key matches local and international formats", async () => {
+    const r = await one<{ a: string; b: string; c: string | null }>("select public.phone_key('+880 1712-345678') a, public.phone_key('01712345678') b, public.phone_key('123') c");
+    expect(r.a).toBe("1712345678");
+    expect(r.b).toBe(r.a);
+    expect(r.c).toBeNull();
+  });
+
+  it("a paid order converts the matching open lead (by phone) and leaves others alone", async () => {
+    const lead = await one<{ id: string }>(
+      "insert into public.checkout_leads (session_key, name, phone, phone_key, total) values (gen_random_uuid()::text, 'Dave', '01799999999', public.phone_key('01799999999'), 1800) returning id",
+    );
+    const other = await one<{ id: string }>(
+      "insert into public.checkout_leads (session_key, name, phone, phone_key, total) values (gen_random_uuid()::text, 'Eve', '01788888888', public.phone_key('01788888888'), 1800) returning id",
+    );
+    const lost = await one<{ id: string }>(
+      "insert into public.checkout_leads (session_key, name, phone, phone_key, total, status) values (gen_random_uuid()::text, 'Dave old', '01799999999', public.phone_key('01799999999'), 1800, 'lost') returning id",
+    );
+    const { orderId, paymentId } = await createPaidableOrder(null, "dave@example.com", 4500);
+    await db.query("update public.orders set customer_phone = '+8801799999999' where id = $1", [orderId]);
+    await db.query("select public.mark_order_paid($1, $2, 'L1', 4500, 'BDT')", [orderId, paymentId]);
+    const row = await one<{ status: string; order_id: string; converted_at: string | null }>("select status, order_id, converted_at from public.checkout_leads where id = $1", [lead.id]);
+    expect(row.status).toBe("converted");
+    expect(row.order_id).toBe(orderId);
+    expect(row.converted_at).not.toBeNull();
+    expect((await one<{ status: string }>("select status from public.checkout_leads where id = $1", [other.id])).status).toBe("incomplete");
+    expect((await one<{ status: string }>("select status from public.checkout_leads where id = $1", [lost.id])).status).toBe("lost");
+  });
+});

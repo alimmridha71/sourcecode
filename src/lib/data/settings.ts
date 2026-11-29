@@ -19,6 +19,7 @@ export type SiteSettings = {
   offer_bar: { enabled: boolean; text: string; price_label: string; old_price_label: string; ends_at: string; button_label: string; link: string };
   promo_popup: { enabled: boolean; eyebrow: string; title: string; subtitle: string; coupon_code: string; discount_label: string; button_label: string; link: string; delay_seconds: number; show_again_after_days: number };
   assistant: { enabled: boolean; name: string; greeting: string };
+  recovery: { enabled: boolean; capture_notice: string; whatsapp_template: string; webhook_url: string; webhook_delay_minutes: number };
   manual_payment: { enabled: boolean; bkash_number: string; nagad_number: string; account_type: string; verify_hours: number; instructions: string };
 };
 
@@ -65,6 +66,13 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     name: "SourceHub Assistant",
     greeting: "আসসালামু আলাইকুম! কোন ধরনের ওয়েবসাইট বা সোর্স কোড খুঁজছেন? বাংলা বা English, যেকোনো ভাষায় লিখুন।",
   },
+  recovery: {
+    enabled: true,
+    capture_notice: "আপনার নাম ও নম্বর আমরা সংরক্ষণ করি, যাতে অর্ডার শেষ করতে সমস্যা হলে আমরা সাহায্য করতে পারি।",
+    whatsapp_template: "আসসালামু আলাইকুম {name}, আপনি {site}-এ {product} ({total}) অর্ডার শুরু করেছিলেন কিন্তু শেষ করেননি। কোনো সমস্যা হলে জানাবেন, আমরা সাহায্য করবো। অর্ডার শেষ করুন: {link}",
+    webhook_url: "",
+    webhook_delay_minutes: 30,
+  },
   manual_payment: {
     enabled: false,
     bkash_number: "",
@@ -89,4 +97,4 @@ export const getSettings = cache(async (): Promise<SiteSettings> => {
 });
 
 export const SETTINGS_KEYS = Object.keys(DEFAULT_SETTINGS) as (keyof SiteSettings)[];
-export const PRIVATE_SETTINGS_KEYS: (keyof SiteSettings)[] = ["security"];
+export const PRIVATE_SETTINGS_KEYS: (keyof SiteSettings)[] = ["security", "recovery"];

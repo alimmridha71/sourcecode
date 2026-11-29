@@ -95,6 +95,11 @@ export const saveSettingsAction = adminAction(async (admin, fd) => {
   if (key === "currency" && !(Number(next.usd_rate) > 0)) return { error: "USD rate must be greater than 0." };
   if (key === "tax" && Number(next.rate_percent) > 50) return { error: "Tax rate looks too high." };
   if (key === "security" && (Number(next.download_url_ttl_seconds) < 30 || Number(next.download_url_ttl_seconds) > 900)) return { error: "Download link lifetime must be 30–900 seconds." };
+  if (key === "recovery") {
+    const { isAllowedWebhookUrl } = await import("@/lib/commerce/leads");
+    if (next.webhook_url && !isAllowedWebhookUrl(String(next.webhook_url))) return { error: "Webhook URL must be a public https:// address (e.g. your n8n webhook)." };
+    if (Number(next.webhook_delay_minutes) < 5 || Number(next.webhook_delay_minutes) > 10080) return { error: "Webhook delay must be 5–10080 minutes." };
+  }
   const { error } = await db.from("site_settings").upsert({ key, value: next as Json, is_public: !PRIVATE_SETTINGS_KEYS.includes(key), updated_by: admin.id, updated_at: new Date().toISOString() });
   if (error) return { error: dbError(error)! };
   await audit(admin.id, "settings.update", "site_settings", key, { fields: Object.keys(next) });

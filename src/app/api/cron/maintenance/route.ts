@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { safeSend } from "@/lib/email/send";
 import { appUrl, isSupabaseConfigured } from "@/lib/env";
 import { formatDate } from "@/lib/utils";
+import { dispatchLeadWebhooks } from "@/lib/commerce/leads-server";
 
 /**
  * Scheduled maintenance (call daily, e.g. Cloudflare Cron Trigger / external scheduler):
@@ -38,5 +39,6 @@ export async function POST(req: NextRequest) {
   }
   // Abandon stale pending orders after 48 h.
   await db.from("orders").update({ status: "cancelled", cancelled_at: new Date().toISOString(), admin_note: "auto-cancelled: unpaid 48h" }).eq("status", "pending").lt("created_at", new Date(Date.now() - 48 * 3600000).toISOString());
-  return NextResponse.json({ ok: true, reminded });
+  const leadsSent = await dispatchLeadWebhooks(100).catch(() => 0);
+  return NextResponse.json({ ok: true, reminded, leadsSent });
 }
