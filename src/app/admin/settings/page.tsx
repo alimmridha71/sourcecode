@@ -1,5 +1,6 @@
 import { getSettings, SETTINGS_KEYS, type SiteSettings } from "@/lib/data/settings";
 import { integrationStatus } from "@/lib/env";
+import { imageStorageAvailable, storageMode } from "@/lib/cloudflare/r2";
 import { AdminForm } from "@/components/admin/simple-forms";
 import { Badge, Card, PageHeader } from "@/components/ui/misc";
 import { Checkbox, Field, Input } from "@/components/ui/form";
@@ -24,7 +25,7 @@ const titles: Record<keyof SiteSettings, { title: string; help?: string }> = {
 
 export default async function AdminSettings() {
   const settings = await getSettings();
-  const integ = integrationStatus();
+  const integ = { ...integrationStatus(), r2: storageMode() !== null, r2PublicAssets: imageStorageAvailable() };
   return (
     <div className="space-y-6">
       <PageHeader title="Settings" description="Secrets (API keys, passwords) are never stored here — they are environment variables / Cloudflare secrets." />

@@ -3,9 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { assertAdmin } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { headObject, publicAssetUrl, readObjectHead, signedUploadUrl, deleteObject } from "@/lib/cloudflare/r2";
+import { headObject, imageStorageAvailable, publicAssetUrl, readObjectHead, signedUploadUrl, deleteObject, storageMode } from "@/lib/cloudflare/r2";
 import { sanitizeFileName, sniffMatchesExtension, validateUpload, type UploadKind } from "@/lib/cloudflare/files";
-import { integrationStatus } from "@/lib/env";
 import { audit } from "@/lib/security/audit";
 
 type UploadRequest = { productId: string; fileName: string; size: number; kind: Exclude<UploadKind, "attachment">; versionId?: string | null };
@@ -15,9 +14,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Step 1: validate and return a presigned PUT URL. The browser uploads straight to R2. */
 export async function createUploadUrlAction(req: UploadRequest): Promise<{ ok: true; url: string; key: string; contentType: string } | { ok: false; error: string }> {
   await assertAdmin();
-  const status = integrationStatus();
-  if (!status.r2) return { ok: false, error: "Cloudflare R2 is not configured. Add R2 credentials to enable uploads." };
-  if (req.kind === "image" && !status.r2PublicAssets) return { ok: false, error: "Public asset bucket (R2_PUBLIC_BUCKET_NAME / R2_PUBLIC_ASSETS_URL) is not configured." };
+  if (!storageMode()) return { ok: false, error: "File storage (Cloudflare R2) is not configured." };
+  if (req.kind === "image" && !imageStorageAvailable()) return { ok: false, error: "Image storage is not configured." };
   if (!UUID.test(req.productId) || (req.versionId && !UUID.test(req.versionId))) return { ok: false, error: "Invalid product." };
   const v = validateUpload(req.kind, req.fileName, Number(req.size));
   if (!v.ok) return { ok: false, error: v.error };

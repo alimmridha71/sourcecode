@@ -36,6 +36,7 @@ const serverSchema = z.object({
   STRIPE_SECRET_KEY: optional,
   STRIPE_WEBHOOK_SECRET: optional,
   CRON_SECRET: optional,
+  FILE_URL_SECRET: optional,
 });
 
 export type PublicEnv = z.infer<typeof publicSchema>;

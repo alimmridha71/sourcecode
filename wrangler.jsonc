@@ -9,9 +9,11 @@
     "binding": "ASSETS"
   },
   "observability": { "enabled": true },
+  // Private R2 bucket for product files (and product images under images/).
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "sourcecode" }],
   // Non-secret configuration. Secrets are set with `wrangler secret put <NAME>`.
   "vars": {
-    "NEXT_PUBLIC_APP_URL": "https://sourcehub.example.com",
+    "NEXT_PUBLIC_APP_URL": "https://sourcehub.flixbangla.workers.dev",
     "SSLCOMMERZ_SANDBOX": "true",
     "BKASH_SANDBOX": "true"
   },

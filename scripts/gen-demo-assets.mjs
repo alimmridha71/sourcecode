@@ -15,7 +15,10 @@ const items = [
   ["demo-nova-ui-kit", "Nova UI", "Figma & Tailwind UI Kit", "#0F766E", "#6366F1"],
 ];
 mkdirSync("public/demo", { recursive: true });
-for (const [slug, name, sub, a, b] of items) {
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+for (const [slug, rawName, rawSub, a, b] of items) {
+  const name = esc(rawName);
+  const sub = esc(rawSub);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1140" viewBox="0 0 1200 1140">
 <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
 <rect width="1200" height="1140" fill="url(#g)"/>

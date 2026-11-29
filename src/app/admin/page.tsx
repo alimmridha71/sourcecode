@@ -2,6 +2,7 @@ import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSettings } from "@/lib/data/settings";
 import { integrationStatus } from "@/lib/env";
+import { imageStorageAvailable, storageMode } from "@/lib/cloudflare/r2";
 import { BarChart } from "@/components/admin/bar-chart";
 import { Alert, Card, PageHeader, Stat, StatusBadge, Table } from "@/components/ui/misc";
 import { formatDate, formatMoney, round2, type Currency } from "@/lib/utils";
@@ -51,7 +52,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
   const salesSeries = months.map((m) => ({ label: m.label, value: (paid.data ?? []).filter((o) => o.paid_at?.startsWith(m.key)).length }));
   const customerSeries = months.map((m) => ({ label: m.label, value: (newUsers.data ?? []).filter((u) => u.created_at.startsWith(m.key)).length }));
   const activeMembers = (members.data ?? []).filter((m) => !m.expires_at || new Date(m.expires_at) > new Date()).length;
-  const integ = integrationStatus();
+  const integ = { ...integrationStatus(), r2: storageMode() !== null, r2PublicAssets: imageStorageAvailable() };
   const missing = Object.entries(integ).filter(([k, v]) => !v && k !== "nagad").map(([k]) => k);
 
   return (

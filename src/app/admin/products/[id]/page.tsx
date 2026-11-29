@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { integrationStatus } from "@/lib/env";
+import { imageStorageAvailable, storageMode } from "@/lib/cloudflare/r2";
 import { ProductForm } from "@/components/admin/product-form";
 import { FileUploader } from "@/components/admin/file-uploader";
 import { AdminForm } from "@/components/admin/simple-forms";
@@ -27,7 +27,8 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
     db.from("download_logs").select("id", { count: "exact", head: true }).eq("product_id", id),
   ]);
   if (!p) notFound();
-  const integ = integrationStatus();
+  const sourceUploads = storageMode() !== null;
+  const imageUploads = imageStorageAvailable();
   const versions = [...p.product_versions].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
   const tags = p.product_tags.map((t) => t.tags?.name).filter(Boolean) as string[];
 
@@ -67,7 +68,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
       <Card className="p-5">
         <h2 className="mb-1 font-semibold">Source files (private R2 bucket)</h2>
         <p className="mb-4 text-sm text-muted">Allowed: {SOURCE_FILE_EXTENSIONS.join(", ")}. Files are never publicly accessible; customers receive short-lived signed links after entitlement checks.</p>
-        <FileUploader productId={p.id} kind="source" versions={versions} accept={SOURCE_FILE_EXTENSIONS.map((e) => `.${e}`).join(",")} enabled={integ.r2} />
+        <FileUploader productId={p.id} kind="source" versions={versions} accept={SOURCE_FILE_EXTENSIONS.map((e) => `.${e}`).join(",")} enabled={sourceUploads} />
         {files?.length ? (
           <Table className="mt-4">
             <thead>
@@ -147,7 +148,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
 
         <Card className="p-5">
           <h2 className="mb-3 font-semibold">Gallery &amp; thumbnail</h2>
-          <FileUploader productId={p.id} kind="image" accept={IMAGE_EXTENSIONS.map((e) => `.${e}`).join(",")} enabled={integ.r2 && integ.r2PublicAssets} disabledReason="Image uploads need the public R2 assets bucket. You can still add image URLs below." />
+          <FileUploader productId={p.id} kind="image" accept={IMAGE_EXTENSIONS.map((e) => `.${e}`).join(",")} enabled={imageUploads} disabledReason="Image uploads need file storage to be configured. You can still add image URLs below." />
           <ul className="my-4 grid grid-cols-3 gap-2">
             {p.product_images.map((img) => (
               <li key={img.id} className="relative">

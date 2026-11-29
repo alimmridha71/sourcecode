@@ -19,7 +19,8 @@
     "deploy:preview": "opennextjs-cloudflare build && opennextjs-cloudflare deploy --env preview",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "db:migrate": "node scripts/db-apply.mjs",
-    "db:seed": "node scripts/db-apply.mjs --seed"
+    "db:seed": "node scripts/db-apply.mjs --seed",
+    "cf:build:win": "node --require ./scripts/windows-symlink-shim.cjs node_modules/@opennextjs/cloudflare/dist/cli/index.js build"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1179.0",

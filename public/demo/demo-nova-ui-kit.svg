@@ -13,7 +13,7 @@
 <rect x="740" y="580" width="280" height="250" rx="16" fill="#0F766E" opacity=".08"/>
 <rect x="800" y="410" width="220" height="60" rx="12" fill="url(#g)"/>
 <text x="120" y="190" font-family="Inter,Arial,sans-serif" font-size="92" font-weight="800" fill="#fff">Nova UI</text>
-<text x="124" y="250" font-family="Inter,Arial,sans-serif" font-size="40" fill="#fff" opacity=".9">Figma & Tailwind UI Kit</text>
+<text x="124" y="250" font-family="Inter,Arial,sans-serif" font-size="40" fill="#fff" opacity=".9">Figma &amp; Tailwind UI Kit</text>
 <rect x="900" y="980" width="180" height="64" rx="12" fill="#25212C" opacity=".85"/>
 <text x="990" y="1023" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="30" font-weight="700" fill="#fff">DEMO</text>
 </svg>
