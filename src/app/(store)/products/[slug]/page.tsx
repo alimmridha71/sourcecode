@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarClock, Check, FileArchive, Heart, LifeBuoy, PlayCircle, ShieldCheck, ShoppingCart, Tag, Zap } from "lucide-react";
+import { after } from "next/server";
+import { headers } from "next/headers";
+import { BadgeCheck, CalendarClock, Check, Code2, Crown, Download, Eye, FileArchive, Heart, Infinity as InfinityIcon, LifeBuoy, PlayCircle, ShieldCheck, ShoppingCart, MonitorPlay, Tag, Zap } from "lucide-react";
+import { Countdown } from "@/components/marketing/countdown";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { rateLimit } from "@/lib/security/rate-limit";
 import { Breadcrumbs } from "@/components/products/catalog-view";
 import { Gallery } from "@/components/products/gallery";
 import { Price, ProductGrid } from "@/components/products/product-card";
@@ -70,6 +75,28 @@ export default async function ProductPage({ params }: Props) {
     canReview = ent?.source === "purchase";
   }
 
+  const reqHeaders = await headers();
+  const viewerIp = reqHeaders.get("cf-connecting-ip") ?? reqHeaders.get("x-forwarded-for") ?? "anon";
+  after(async () => {
+    try {
+      if (await rateLimit("search", `view:${p.id}:${viewerIp}`, { limit: 1, windowSeconds: 3600 })) {
+        await createAdminClient().rpc("record_product_view", { p_product: p.id });
+      }
+    } catch {
+      /* view counting must never break the page */
+    }
+  });
+
+  const saleEnds = p.sale_ends_at && new Date(p.sale_ends_at) > new Date() && discountPercent(Number(p.regular_price), p.sale_price == null ? null : Number(p.sale_price)) > 0 ? p.sale_ends_at : null;
+  const chips = [
+    { Icon: InfinityIcon, label: "Lifetime access" },
+    { Icon: BadgeCheck, label: `${p.default_license === "regular" ? "Commercial" : p.default_license} license` },
+    ...(p.tech_stack[0] ? [{ Icon: Code2, label: `Built with ${p.tech_stack.slice(0, 2).join(" + ")}` }] : []),
+    { Icon: LifeBuoy, label: `${p.support_duration_months} month support` },
+    { Icon: Download, label: "Instant download" },
+    { Icon: ShieldCheck, label: "Free updates" },
+  ];
+
   const images = [...(p.thumbnail_url ? [{ url: p.thumbnail_url, alt: p.title, sort_order: -1 }] : []), ...p.product_images]
     .sort((a, b) => a.sort_order - b.sort_order)
     .filter((img, i, arr) => arr.findIndex((x) => x.url === img.url) === i);
@@ -117,9 +144,24 @@ export default async function ProductPage({ params }: Props) {
             <span className="inline-flex items-center gap-1.5">
               <Stars rating={Number(p.rating_avg)} /> {Number(p.rating_avg).toFixed(1)} ({p.review_count} reviews)
             </span>
+            <span className="inline-flex items-center gap-1"><Eye className="size-4" aria-hidden /> {Number(p.view_count).toLocaleString("en-US")} views</span>
             <span>{p.sales_count} sales</span>
             <span>v{p.current_version}</span>
           </div>
+          {p.video_url || p.demo_url ? (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {p.video_url ? (
+                <a href="#video" className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-semibold hover:bg-brand-50">
+                  <MonitorPlay className="size-4 text-red-600" aria-hidden /> Tutorial
+                </a>
+              ) : null}
+              {p.demo_url ? (
+                <a href={p.demo_url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-4 text-sm font-semibold text-white hover:bg-ink-soft">
+                  <PlayCircle className="size-4" aria-hidden /> Live demo
+                </a>
+              ) : null}
+            </div>
+          ) : null}
           <div className="mt-5">
             <Gallery images={images} title={p.title} />
           </div>
@@ -267,6 +309,21 @@ export default async function ProductPage({ params }: Props) {
               <Price regular={Number(p.regular_price)} sale={p.sale_price == null ? null : Number(p.sale_price)} currency={currency} usdRate={settings.currency.usd_rate} className="text-3xl text-ink" />
               {off > 0 ? <Badge tone="danger" className="font-bangla text-sm">{discountLabelBn(off)}</Badge> : null}
             </div>
+            <ul className="mt-4 grid grid-cols-2 gap-2 text-xs font-medium text-ink-soft">
+              {chips.map(({ Icon, label }) => (
+                <li key={label} className="flex items-center gap-1.5 rounded-lg bg-surface px-2.5 py-2 ring-1 ring-line">
+                  <Icon className="size-3.5 shrink-0 text-brand-600" aria-hidden /> <span className="capitalize">{label}</span>
+                </li>
+              ))}
+            </ul>
+            {saleEnds ? (
+              <div className="mt-4 rounded-lg bg-brand-50 p-3">
+                <p className="font-bangla mb-2 text-center text-sm font-semibold text-brand-800">অফার শেষ হবে</p>
+                <div className="flex justify-center">
+                  <Countdown endsAt={saleEnds} variant="light" />
+                </div>
+              </div>
+            ) : null}
             {owned ? (
               <div className="mt-5 space-y-2">
                 <p className="rounded-lg bg-green-50 p-3 text-sm text-success">You have access to this product.</p>
@@ -284,6 +341,9 @@ export default async function ProductPage({ params }: Props) {
                 <button className="gradient-border inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg font-semibold hover:bg-brand-50">
                   <ShoppingCart className="size-4" aria-hidden /> Add to cart
                 </button>
+                <Link href="/membership" className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1a0b2e] text-sm font-semibold text-white hover:brightness-125">
+                  <Crown className="size-4 text-amber-300" aria-hidden /> Get it with Membership
+                </Link>
               </form>
             )}
             <div className="mt-2 flex gap-2">

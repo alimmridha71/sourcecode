@@ -84,6 +84,9 @@ export function ProductForm({ product, categories }: { product: P | null; catego
                 <Field label="Sale price (৳)" name="sale_price" hint="Leave empty for no discount" error={e.sale_price}>
                   <Input id="sale_price" name="sale_price" type="number" min={0} step="0.01" defaultValue={p.id ? p.sale_price ?? "" : 1800} />
                 </Field>
+                <Field label="Sale ends (optional)" name="sale_ends_at" hint="Shows a countdown on the product page until this time">
+                  <Input id="sale_ends_at" name="sale_ends_at" type="datetime-local" defaultValue={p.sale_ends_at ? new Date(new Date(p.sale_ends_at).getTime() + 6 * 3600_000).toISOString().slice(0, 16) : ""} />
+                </Field>
                 <Field label="Default license" name="default_license">
                   <Select id="default_license" name="default_license" defaultValue={p.default_license ?? "regular"}>
                     <option value="regular">Regular</option>

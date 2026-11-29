@@ -1,11 +1,21 @@
 import { Header } from "@/components/layout/header";
 import { Footer, WhatsAppButton } from "@/components/layout/footer";
 import { SetupNotice } from "@/components/layout/setup-notice";
+import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
+import { OfferBar } from "@/components/marketing/offer-bar";
+import { PromoPopup } from "@/components/marketing/promo-popup";
 import { getSettings } from "@/lib/data/settings";
 import { getSessionUser, isAdminRole } from "@/lib/auth/session";
+import { cartCount } from "@/lib/commerce/cart";
+import { getDictionary } from "@/lib/i18n";
+
+/** Only same-site paths or http(s) URLs are allowed for admin-configured promo links. */
+function safeLink(href: string) {
+  return href.startsWith("/") && !href.startsWith("//") ? href : /^https?:\/\//i.test(href) ? href : "";
+}
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
-  const [settings, user] = await Promise.all([getSettings(), getSessionUser()]);
+  const [settings, user, count, t] = await Promise.all([getSettings(), getSessionUser(), cartCount().catch(() => 0), getDictionary()]);
   if (settings.maintenance.enabled && !(user && isAdminRole(user.role))) {
     return (
       <main className="grid min-h-dvh place-items-center px-6 text-center">
@@ -17,16 +27,27 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       </main>
     );
   }
+  const offer = settings.offer_bar;
+  const popup = settings.promo_popup;
   return (
     <>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
         Skip to content
       </a>
       <SetupNotice />
-      <Header />
-      <main id="main">{children}</main>
+      {offer?.enabled ? <OfferBar cfg={{ ...offer, link: safeLink(offer.link) }} /> : null}
+      <Header hideAnnouncement={Boolean(offer?.enabled)} />
+      <main id="main" className="pb-16 md:pb-0">
+        {children}
+      </main>
       <Footer />
       <WhatsAppButton />
+      <MobileBottomNav
+        cartCount={count}
+        accountHref={user ? "/account" : "/login"}
+        labels={{ home: t.home, categories: t.categories, membership: t.membership, cart: t.cart, account: user ? t.account : t.login }}
+      />
+      {popup?.enabled ? <PromoPopup cfg={{ ...popup, link: safeLink(popup.link) }} /> : null}
     </>
   );
 }

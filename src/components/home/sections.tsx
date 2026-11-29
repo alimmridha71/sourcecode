@@ -5,6 +5,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Stars } from "@/components/ui/misc";
 import { ProductGrid } from "@/components/products/product-card";
 import { NewsletterForm } from "@/components/home/newsletter-form";
+import { SearchBox } from "@/components/layout/search-box";
 import { getCategories, getFaqs, getPlans, getRecentReviews, productsForSection } from "@/lib/data/catalog";
 import { cn, convertFromBdt, formatMoney, type Currency } from "@/lib/utils";
 import type { Tables } from "@/types/database";
@@ -53,6 +54,7 @@ function Hero({ s }: { s: Section }) {
             {s.title?.split(" ").slice(0, -2).join(" ")} <span className="brand-gradient-text">{s.title?.split(" ").slice(-2).join(" ")}</span>
           </h1>
           {s.subtitle ? <p className="mt-5 max-w-2xl text-lg leading-8 text-muted">{s.subtitle}</p> : null}
+          <SearchBox placeholder="What are you looking for? e.g. e-commerce, Laravel, WordPress…" className="mt-7 max-w-2xl [&_input]:h-14 [&_input]:rounded-xl [&_input]:border-brand-100 [&_input]:bg-white [&_input]:text-base [&_input]:shadow-[var(--shadow-card-hover)]" />
           <div className="mt-8 flex flex-wrap gap-3">
             {c.primary_cta ? (
               <Link href={c.primary_cta.href} className={buttonVariants({ size: "lg" })}>

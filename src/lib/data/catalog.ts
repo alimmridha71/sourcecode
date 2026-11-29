@@ -6,7 +6,7 @@ import { isSupabaseConfigured } from "@/lib/env";
 import type { Tables } from "@/types/database";
 
 export const CARD_FIELDS =
-  "id, slug, title, short_description, thumbnail_url, regular_price, sale_price, effective_price, tech_stack, product_type, rating_avg, review_count, sales_count, is_featured, is_trending, is_demo, membership_eligible, demo_url, published_at, categories(name, slug)";
+  "id, slug, title, short_description, thumbnail_url, regular_price, sale_price, effective_price, tech_stack, product_type, rating_avg, review_count, sales_count, view_count, is_featured, is_trending, is_demo, membership_eligible, demo_url, published_at, categories(name, slug)";
 
 export type ProductCardData = Pick<
   Tables<"products">,
@@ -22,6 +22,7 @@ export type ProductCardData = Pick<
   | "product_type"
   | "rating_avg"
   | "review_count"
+  | "view_count"
   | "sales_count"
   | "is_featured"
   | "is_trending"
@@ -224,3 +225,20 @@ export async function getPage(slug: string) {
   const { data } = await createPublicClient().from("pages").select("*").eq("slug", slug).eq("is_published", true).maybeSingle();
   return data;
 }
+
+/** Published product count per category (a parent category includes its subcategories). */
+export const getCategoryCounts = cache(async (): Promise<Record<string, number>> => {
+  if (!isSupabaseConfigured()) return {};
+  const [{ data: rows }, cats] = await Promise.all([
+    createPublicClient().from("products").select("category_id").eq("status", "published").limit(10000),
+    getCategories(),
+  ]);
+  const counts: Record<string, number> = {};
+  for (const r of rows ?? []) {
+    if (!r.category_id) continue;
+    counts[r.category_id] = (counts[r.category_id] ?? 0) + 1;
+    const parent = cats.find((c) => c.id === r.category_id)?.parent_id;
+    if (parent) counts[parent] = (counts[parent] ?? 0) + 1;
+  }
+  return counts;
+});

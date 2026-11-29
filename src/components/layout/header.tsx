@@ -4,7 +4,7 @@ import { Logo } from "@/components/layout/logo";
 import { SearchBox } from "@/components/layout/search-box";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { getSettings } from "@/lib/data/settings";
-import { getCategories, getHomepageSections } from "@/lib/data/catalog";
+import { getCategories, getCategoryCounts, getHomepageSections } from "@/lib/data/catalog";
 import { getSessionUser, isAdminRole } from "@/lib/auth/session";
 import { cartCount } from "@/lib/commerce/cart";
 import { getDictionary, getDisplayCurrency, getLocale } from "@/lib/i18n";
@@ -12,7 +12,8 @@ import { setPreferenceAction } from "@/actions/cart";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export async function Header() {
+export async function Header({ hideAnnouncement = false }: { hideAnnouncement?: boolean } = {}) {
+  const counts = await getCategoryCounts();
   const [settings, categories, user, count, t, locale, currency, sections] = await Promise.all([
     getSettings(),
     getCategories(),
@@ -30,7 +31,7 @@ export async function Header() {
 
   return (
     <>
-      {ann.text ? (
+      {ann.text && !hideAnnouncement ? (
         <div className="brand-gradient px-4 py-2 text-center text-xs font-medium text-white sm:text-sm">
           {ann.text}{" "}
           {ann.link ? (
@@ -56,8 +57,9 @@ export async function Header() {
               </summary>
               <div className="absolute left-0 top-full z-50 mt-2 grid w-[520px] grid-cols-2 gap-1 rounded-xl border border-line bg-white p-3 shadow-[var(--shadow-card-hover)]">
                 {roots.map((c) => (
-                  <Link key={c.id} href={`/categories/${c.slug}`} className="rounded-lg px-3 py-2 text-sm hover:bg-brand-50 hover:text-brand-700">
-                    {catName(c)}
+                  <Link key={c.id} href={`/categories/${c.slug}`} className="flex items-center justify-between rounded-lg px-3 py-2 text-sm hover:bg-brand-50 hover:text-brand-700">
+                    <span>{catName(c)}</span>
+                    <span className="rounded-full bg-surface px-2 text-xs text-muted">{counts[c.id] ?? 0}</span>
                   </Link>
                 ))}
                 <Link href="/categories" className="col-span-2 mt-1 rounded-lg border-t border-line px-3 pt-3 text-sm font-semibold text-brand-700">

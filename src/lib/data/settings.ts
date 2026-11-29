@@ -16,6 +16,8 @@ export type SiteSettings = {
   footer: { about: string; copyright: string };
   security: { download_url_ttl_seconds: number; downloads_per_hour: number };
   membership: { allow_plan_change: boolean };
+  offer_bar: { enabled: boolean; text: string; price_label: string; old_price_label: string; ends_at: string; button_label: string; link: string };
+  promo_popup: { enabled: boolean; eyebrow: string; title: string; subtitle: string; coupon_code: string; discount_label: string; button_label: string; link: string; delay_seconds: number; show_again_after_days: number };
   manual_payment: { enabled: boolean; bkash_number: string; nagad_number: string; account_type: string; verify_hours: number; instructions: string };
 };
 
@@ -36,6 +38,27 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   footer: { about: "Premium source code and digital products.", copyright: "All rights reserved." },
   security: { download_url_ttl_seconds: 300, downloads_per_hour: 30 },
   membership: { allow_plan_change: true },
+  offer_bar: {
+    enabled: false,
+    text: "Lifetime Membership",
+    price_label: "৳14,999",
+    old_price_label: "৳19,999",
+    ends_at: "",
+    button_label: "Get all access",
+    link: "/membership",
+  },
+  promo_popup: {
+    enabled: false,
+    eyebrow: "Welcome offer",
+    title: "আপনার প্রথম অর্ডারে ছাড়",
+    subtitle: "Checkout-এ এই কোডটি ব্যবহার করুন",
+    coupon_code: "",
+    discount_label: "10% OFF",
+    button_label: "Browse products",
+    link: "/products",
+    delay_seconds: 6,
+    show_again_after_days: 3,
+  },
   manual_payment: {
     enabled: false,
     bkash_number: "",

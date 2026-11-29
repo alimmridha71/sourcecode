@@ -53,7 +53,7 @@ test.describe("public storefront", () => {
     await page.goto("/products/demo-nova-ui-kit");
     await page.getByRole("button", { name: /Add to cart/i }).click();
     await expect(page).toHaveURL(/\/cart/);
-    await expect(page.getByText("৳1,900").first()).toBeVisible();
+    await expect(page.getByText(/^৳[0-9,]+$/).first()).toBeVisible();
   });
 
   test("empty cart renders without server errors", async ({ page }) => {

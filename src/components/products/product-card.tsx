@@ -52,8 +52,13 @@ export function ProductCard({ p, currency, usdRate, labels }: { p: ProductCardDa
           ) : (
             <span />
           )}
-          <span className="inline-flex shrink-0 items-center gap-1" title="Sales">
-            <Download className="size-3.5" aria-hidden /> {p.sales_count}
+          <span className="inline-flex shrink-0 items-center gap-2.5">
+            <span className="inline-flex items-center gap-1" title="Views">
+              <Eye className="size-3.5" aria-hidden /> {Number(p.view_count).toLocaleString("en-US")}
+            </span>
+            <span className="inline-flex items-center gap-1" title="Sales">
+              <Download className="size-3.5" aria-hidden /> {p.sales_count}
+            </span>
           </span>
         </div>
         <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug">

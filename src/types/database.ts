@@ -1565,6 +1565,7 @@ export type Database = {
           created_by: string | null
           created_at: string
           updated_at: string
+          sale_ends_at: string | null
         }
         Insert: {
           id?: string
@@ -1610,6 +1611,7 @@ export type Database = {
           created_by?: string | null
           created_at?: string
           updated_at?: string
+          sale_ends_at?: string | null
         }
         Update: {
           id?: string
@@ -1655,6 +1657,7 @@ export type Database = {
           created_by?: string | null
           created_at?: string
           updated_at?: string
+          sale_ends_at?: string | null
         }
         Relationships: [
           {
@@ -2070,6 +2073,7 @@ export type Database = {
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       mark_order_paid: { Args: { p_order_id: string; p_payment_id: string; p_txn_id: string; p_amount: number; p_currency: string; p_raw?: Json; p_actor?: string }; Returns: Json }
       mark_order_refunded: { Args: { p_order_id: string; p_amount: number; p_actor: string; p_reason?: string }; Returns: Json }
+      record_product_view: { Args: { p_product: string }; Returns: undefined }
     }
     Enums: {
       app_role: "customer" | "admin" | "super_admin"

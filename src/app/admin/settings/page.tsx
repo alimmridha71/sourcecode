@@ -21,6 +21,14 @@ const titles: Record<keyof SiteSettings, { title: string; help?: string }> = {
   footer: { title: "Footer" },
   security: { title: "Security", help: "Signed download link lifetime (30–900 s) and downloads per user per hour." },
   membership: { title: "Membership" },
+  offer_bar: {
+    title: "Top offer bar with countdown",
+    help: "Shows above the header on every page. ends_at = real end date/time, e.g. 2026-12-31T23:59 (Bangladesh time). The bar hides itself after that. Leave ends_at empty for no countdown.",
+  },
+  promo_popup: {
+    title: "Coupon popup",
+    help: "Shown once per visitor (again after N days). coupon_code must exist in Admin → Coupons. delay_seconds = wait before showing.",
+  },
   manual_payment: {
     title: "Manual bKash / Nagad payment (Send Money + TrxID)",
     help: "Customers send money to your number and enter the Transaction ID. You check your bKash/Nagad app, then confirm the order in Admin → Orders. Numbers must look like 01XXXXXXXXX. account_type: personal (Send Money) or merchant (Payment).",

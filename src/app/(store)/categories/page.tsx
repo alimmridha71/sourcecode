@@ -2,13 +2,13 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Breadcrumbs } from "@/components/products/catalog-view";
 import { EmptyState } from "@/components/ui/misc";
-import { getCategories } from "@/lib/data/catalog";
+import { getCategories, getCategoryCounts } from "@/lib/data/catalog";
 import { getLocale } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: "Categories", alternates: { canonical: "/categories" } };
 
 export default async function CategoriesPage() {
-  const [cats, locale] = await Promise.all([getCategories(), getLocale()]);
+  const [cats, locale, counts] = await Promise.all([getCategories(), getLocale(), getCategoryCounts()]);
   const roots = cats.filter((c) => !c.parent_id);
   return (
     <div className="container-page py-8">
@@ -21,6 +21,7 @@ export default async function CategoriesPage() {
               <Link href={`/categories/${c.slug}`} className="text-lg font-semibold hover:text-brand-700">
                 {locale === "bn" && c.name_bn ? c.name_bn : c.name}
               </Link>
+              <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">{counts[c.id] ?? 0} products</span>
               {c.description ? <p className="mt-1 text-sm text-muted">{c.description}</p> : null}
               {cats.some((s) => s.parent_id === c.id) ? (
                 <ul className="mt-3 flex flex-wrap gap-1.5">

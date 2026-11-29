@@ -157,6 +157,12 @@ export const productSchema = z
     membership_eligible: checkbox,
     download_limit: optionalPositiveInt,
     download_expiry_days: optionalPositiveInt,
+    sale_ends_at: z
+      .string()
+      .trim()
+      .optional()
+      .transform((v) => (v ? new Date(v.length <= 16 ? `${v}:00+06:00` : v).toISOString() : null))
+      .refine((v) => v === null || !Number.isNaN(Date.parse(v)), "Invalid date"),
     seo_title: optionalText(200),
     seo_description: optionalText(400),
     faq: z

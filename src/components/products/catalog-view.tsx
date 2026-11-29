@@ -3,7 +3,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { ProductGrid } from "@/components/products/product-card";
 import { EmptyState, Pagination } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
-import { getCategories, getFilterFacets, listProducts, type CatalogFilters } from "@/lib/data/catalog";
+import { getCategories, getCategoryCounts, getFilterFacets, listProducts, type CatalogFilters } from "@/lib/data/catalog";
 import { getSettings } from "@/lib/data/settings";
 import { getDisplayCurrency } from "@/lib/i18n";
 
@@ -16,7 +16,7 @@ const sorts = [
 ] as const;
 
 export async function CatalogView({ filters, basePath, lockedCategory }: { filters: CatalogFilters; basePath: string; lockedCategory?: string }) {
-  const [result, categories, facets, settings, currency] = await Promise.all([listProducts(filters), getCategories(), getFilterFacets(), getSettings(), getDisplayCurrency()]);
+  const [result, categories, facets, settings, currency, counts] = await Promise.all([listProducts(filters), getCategories(), getFilterFacets(), getSettings(), getDisplayCurrency(), getCategoryCounts()]);
   const roots = categories.filter((c) => !c.parent_id);
 
   const hrefFor = (page: number) => {
@@ -43,7 +43,7 @@ export async function CatalogView({ filters, basePath, lockedCategory }: { filte
                   <option value="">All categories</option>
                   {roots.map((c) => (
                     <option key={c.id} value={c.slug}>
-                      {c.name}
+                      {c.name} ({counts[c.id] ?? 0})
                     </option>
                   ))}
                 </select>
