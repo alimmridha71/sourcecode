@@ -53,6 +53,7 @@ export async function Footer() {
             <li><Link href="/pages/about" className="hover:text-brand-700">About</Link></li>
             <li><Link href="/pages/contact" className="hover:text-brand-700">Contact</Link></li>
             <li><Link href="/membership" className="hover:text-brand-700">{t.membership}</Link></li>
+            <li><Link href="/reviews" className="hover:text-brand-700">Reviews &amp; tutorials</Link></li>
             <li><Link href="/account/support" className="hover:text-brand-700">{t.support}</Link></li>
           </ul>
         </div>

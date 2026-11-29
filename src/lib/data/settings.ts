@@ -18,6 +18,7 @@ export type SiteSettings = {
   membership: { allow_plan_change: boolean };
   offer_bar: { enabled: boolean; text: string; price_label: string; old_price_label: string; ends_at: string; button_label: string; link: string };
   promo_popup: { enabled: boolean; eyebrow: string; title: string; subtitle: string; coupon_code: string; discount_label: string; button_label: string; link: string; delay_seconds: number; show_again_after_days: number };
+  assistant: { enabled: boolean; name: string; greeting: string };
   manual_payment: { enabled: boolean; bkash_number: string; nagad_number: string; account_type: string; verify_hours: number; instructions: string };
 };
 
@@ -58,6 +59,11 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     link: "/products",
     delay_seconds: 6,
     show_again_after_days: 3,
+  },
+  assistant: {
+    enabled: true,
+    name: "SourceHub Assistant",
+    greeting: "আসসালামু আলাইকুম! কোন ধরনের ওয়েবসাইট বা সোর্স কোড খুঁজছেন? বাংলা বা English, যেকোনো ভাষায় লিখুন।",
   },
   manual_payment: {
     enabled: false,

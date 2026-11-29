@@ -5,6 +5,9 @@ import { PlanBenefits, FaqList } from "@/components/home/sections";
 import { Badge, Card, EmptyState } from "@/components/ui/misc";
 import { buttonVariants } from "@/components/ui/button";
 import { getPlans } from "@/lib/data/catalog";
+import { SingleVsMembership } from "@/components/marketing/single-vs-membership";
+import { createPublicClient } from "@/lib/supabase/public";
+import { isSupabaseConfigured } from "@/lib/env";
 import { getSettings } from "@/lib/data/settings";
 import { getDisplayCurrency } from "@/lib/i18n";
 import { getSessionUser } from "@/lib/auth/session";
@@ -19,6 +22,9 @@ export const metadata: Metadata = {
 
 export default async function MembershipPage() {
   const [plans, settings, currency, user] = await Promise.all([getPlans(), getSettings(), getDisplayCurrency(), getSessionUser()]);
+  const { data: eligible } = isSupabaseConfigured()
+    ? await createPublicClient().from("products").select("id, effective_price").eq("status", "published").eq("membership_eligible", true).limit(2000)
+    : { data: [] as { id: string; effective_price: number | null }[] };
   let current: { plan_id: string; expires_at: string | null } | null = null;
   if (user) {
     const supabase = await createClient();
@@ -85,6 +91,9 @@ export default async function MembershipPage() {
         </ul>
       )}
 
+      {plans.length ? (
+        <SingleVsMembership plans={plans} eligible={eligible ?? []} currency={currency} usdRate={settings.currency.usd_rate} />
+      ) : null}
       {plans.length ? (
         <section className="mt-16" aria-labelledby="compare">
           <h2 id="compare" className="mb-5 text-2xl font-bold tracking-tight">

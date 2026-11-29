@@ -73,6 +73,9 @@ export async function Header({ hideAnnouncement = false }: { hideAnnouncement?: 
             <Link href="/membership" className="rounded-lg px-3 py-2 text-sm font-semibold hover:text-brand-600">
               {t.membership}
             </Link>
+            <Link href="/reviews" className="rounded-lg px-3 py-2 text-sm font-semibold hover:text-brand-600">
+              {locale === "bn" ? "রিভিউ" : "Reviews"}
+            </Link>
           </nav>
 
           <SearchBox placeholder={t.search} className="hidden flex-1 lg:block" />

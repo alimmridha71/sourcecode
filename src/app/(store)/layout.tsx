@@ -4,6 +4,7 @@ import { SetupNotice } from "@/components/layout/setup-notice";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { OfferBar } from "@/components/marketing/offer-bar";
 import { PromoPopup } from "@/components/marketing/promo-popup";
+import { ChatAssistant } from "@/components/marketing/chat-assistant";
 import { getSettings } from "@/lib/data/settings";
 import { getSessionUser, isAdminRole } from "@/lib/auth/session";
 import { cartCount } from "@/lib/commerce/cart";
@@ -48,6 +49,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         labels={{ home: t.home, categories: t.categories, membership: t.membership, cart: t.cart, account: user ? t.account : t.login }}
       />
       {popup?.enabled ? <PromoPopup cfg={{ ...popup, link: safeLink(popup.link) }} /> : null}
+      {settings.assistant?.enabled !== false ? <ChatAssistant name={settings.assistant?.name || "Assistant"} greeting={settings.assistant?.greeting || "Hi! How can I help?"} /> : null}
     </>
   );
 }

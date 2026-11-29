@@ -37,6 +37,7 @@ const serverSchema = z.object({
   STRIPE_WEBHOOK_SECRET: optional,
   CRON_SECRET: optional,
   FILE_URL_SECRET: optional,
+  ANTHROPIC_API_KEY: optional,
 });
 
 export type PublicEnv = z.infer<typeof publicSchema>;
@@ -87,6 +88,7 @@ export function integrationStatus() {
     sslcommerz: Boolean(e.SSLCOMMERZ_STORE_ID && e.SSLCOMMERZ_STORE_PASSWORD),
     bkash: Boolean(e.BKASH_APP_KEY && e.BKASH_APP_SECRET && e.BKASH_USERNAME && e.BKASH_PASSWORD),
     nagad: false,
+    ai: Boolean(e.ANTHROPIC_API_KEY),
     stripe: Boolean(e.STRIPE_SECRET_KEY && e.STRIPE_WEBHOOK_SECRET),
   };
 }

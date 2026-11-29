@@ -29,6 +29,10 @@ const titles: Record<keyof SiteSettings, { title: string; help?: string }> = {
     title: "Coupon popup",
     help: "Shown once per visitor (again after N days). coupon_code must exist in Admin → Coupons. delay_seconds = wait before showing.",
   },
+  assistant: {
+    title: "AI chat assistant",
+    help: "Chat bubble on every page. Without ANTHROPIC_API_KEY it answers from your products, plans and FAQs; with the key it uses Claude for natural conversations.",
+  },
   manual_payment: {
     title: "Manual bKash / Nagad payment (Send Money + TrxID)",
     help: "Customers send money to your number and enter the Transaction ID. You check your bKash/Nagad app, then confirm the order in Admin → Orders. Numbers must look like 01XXXXXXXXX. account_type: personal (Send Money) or merchant (Payment).",

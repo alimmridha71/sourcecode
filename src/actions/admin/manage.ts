@@ -126,3 +126,41 @@ export const deleteSectionAction = adminFormAction(async (admin, fd) => {
   await audit(admin.id, "content.section_delete", "homepage_section", id);
   revalidatePath("/", "layout");
 });
+
+// ---------------------------------------------------------------------------
+// Video reviews (/reviews)
+// ---------------------------------------------------------------------------
+export const saveVideoAction = adminAction(async (admin, fd) => {
+  const id = str(fd, "id") || null;
+  const { youtubeId } = await import("@/lib/youtube");
+  const yt = youtubeId(str(fd, "youtube_url"));
+  if (!yt) return { error: "Paste a YouTube link, e.g. https://www.youtube.com/watch?v=XXXXXXXXXXX" };
+  const title = str(fd, "title");
+  if (title.length < 2) return { error: "Add a title." };
+  const kind = ["review", "tutorial", "setup"].includes(str(fd, "kind")) ? str(fd, "kind") : "review";
+  const productId = str(fd, "product_id") || null;
+  const values = {
+    title: title.slice(0, 200),
+    description: str(fd, "description").slice(0, 500) || null,
+    youtube_id: yt,
+    kind,
+    product_id: productId,
+    sort_order: Math.trunc(Number(str(fd, "sort_order")) || 0),
+    is_active: fd.get("is_active") === "on",
+  };
+  const db = createAdminClient();
+  const { error } = id ? await db.from("video_reviews").update(values).eq("id", id) : await db.from("video_reviews").insert(values);
+  if (error) return { error: dbError(error)! };
+  await audit(admin.id, id ? "video.update" : "video.create", "video_review", id, { youtube: yt });
+  revalidatePath("/reviews");
+  revalidatePath("/admin/videos");
+  return { ok: true, message: "Video saved." };
+});
+
+export const deleteVideoAction = adminFormAction(async (admin, fd) => {
+  const id = uuid(fd, "id");
+  await createAdminClient().from("video_reviews").delete().eq("id", id);
+  await audit(admin.id, "video.delete", "video_review", id);
+  revalidatePath("/reviews");
+  revalidatePath("/admin/videos");
+});
