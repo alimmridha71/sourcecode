@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { assertAdmin } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { headObject, imageStorageAvailable, publicAssetUrl, readObjectHead, signedUploadUrl, deleteObject, storageMode } from "@/lib/cloudflare/r2";
-import { sanitizeFileName, sniffMatchesExtension, validateUpload, type UploadKind } from "@/lib/cloudflare/files";
+import { MAX_BINDING_UPLOAD_BYTES, sanitizeFileName, sniffMatchesExtension, validateUpload, type UploadKind } from "@/lib/cloudflare/files";
 import { audit } from "@/lib/security/audit";
 
 type UploadRequest = { productId: string; fileName: string; size: number; kind: Exclude<UploadKind, "attachment">; versionId?: string | null };
@@ -19,6 +19,9 @@ export async function createUploadUrlAction(req: UploadRequest): Promise<{ ok: t
   if (!UUID.test(req.productId) || (req.versionId && !UUID.test(req.versionId))) return { ok: false, error: "Invalid product." };
   const v = validateUpload(req.kind, req.fileName, Number(req.size));
   if (!v.ok) return { ok: false, error: v.error };
+  if (storageMode() === "binding" && Number(req.size) > MAX_BINDING_UPLOAD_BYTES) {
+    return { ok: false, error: "Files over 95 MB cannot be uploaded through the site. Remove node_modules / vendor / build folders, or split the archive into parts (part1.zip, part2.zip)." };
+  }
 
   const db = createAdminClient();
   const { data: product } = await db.from("products").select("id, slug").eq("id", req.productId).maybeSingle();

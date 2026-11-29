@@ -56,6 +56,8 @@ describe("uploads", () => {
   it("validates extension and size", () => {
     expect(validateUpload("source", "app.zip", 1000).ok).toBe(true);
     expect(validateUpload("source", "evil.exe", 1000).ok).toBe(false);
+    expect(validateUpload("source", "app.apk", 1000).ok).toBe(false);
+    for (const f of ["book.epub", "template.docx", "kit.psd", "font.woff2", "lesson.mp4", "pack.fig"]) expect(validateUpload("source", f, 1000).ok).toBe(true);
     expect(validateUpload("image", "x.png", 10 * 1024 * 1024).ok).toBe(false);
     expect(validateUpload("source", "a.zip", 0).ok).toBe(false);
   });

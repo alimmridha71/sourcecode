@@ -1,6 +1,21 @@
 /** File validation rules shared by upload UI and server (pure, no secrets). */
 
-export const SOURCE_FILE_EXTENSIONS = ["zip", "rar", "7z", "pdf", "sql", "json", "php", "js", "html", "css", "txt", "md", "tar", "gz"] as const;
+// Files sellers can attach to a product: source code, documents, e-books, design files,
+// templates, fonts and media. Executables (.exe, .apk, .msi ...) are deliberately excluded:
+// put them inside a ZIP.
+export const SOURCE_FILE_EXTENSIONS = [
+  // archives & code
+  "zip", "rar", "7z", "tar", "gz", "sql", "json", "php", "js", "html", "css", "txt", "md",
+  // documents & e-books
+  "pdf", "epub", "mobi", "docx", "xlsx", "pptx", "csv",
+  // design & graphics
+  "psd", "ai", "eps", "fig", "sketch", "xd", "svg", "png", "jpg", "jpeg", "webp",
+  // fonts & media
+  "ttf", "otf", "woff", "woff2", "mp3", "wav", "mp4",
+] as const;
+
+/** Largest single file the Worker (R2 binding mode) accepts in one upload. */
+export const MAX_BINDING_UPLOAD_BYTES = 95 * 1024 * 1024;
 export const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "webp", "gif", "svg"] as const;
 export const ATTACHMENT_EXTENSIONS = ["png", "jpg", "jpeg", "webp", "pdf", "txt", "zip"] as const;
 
@@ -23,6 +38,25 @@ const MIME_BY_EXT: Record<string, string> = {
   md: "text/markdown",
   tar: "application/x-tar",
   gz: "application/gzip",
+  epub: "application/epub+zip",
+  mobi: "application/x-mobipocket-ebook",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  csv: "text/csv",
+  psd: "image/vnd.adobe.photoshop",
+  ai: "application/postscript",
+  eps: "application/postscript",
+  fig: "application/octet-stream",
+  sketch: "application/octet-stream",
+  xd: "application/octet-stream",
+  ttf: "font/ttf",
+  otf: "font/otf",
+  woff: "font/woff",
+  woff2: "font/woff2",
+  mp3: "audio/mpeg",
+  wav: "audio/wav",
+  mp4: "video/mp4",
   png: "image/png",
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
@@ -70,6 +104,15 @@ export function sniffMatchesExtension(ext: string, head: Uint8Array) {
     gif: (h) => h.startsWith("47494638"),
     webp: (h) => h.startsWith("52494646"),
     gz: (h) => h.startsWith("1f8b"),
+    // Office documents and e-books are ZIP containers.
+    docx: (h) => h.startsWith("504b0304"),
+    xlsx: (h) => h.startsWith("504b0304"),
+    pptx: (h) => h.startsWith("504b0304"),
+    epub: (h) => h.startsWith("504b0304"),
+    psd: (h) => h.startsWith("38425053"),
+    mp4: (h) => h.slice(8, 16) === "66747970",
+    woff2: (h) => h.startsWith("774f4632"),
+    woff: (h) => h.startsWith("774f4646"),
   };
   const check = checks[ext];
   return check ? check(hex) : true;
