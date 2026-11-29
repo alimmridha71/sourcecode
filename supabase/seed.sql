@@ -33,7 +33,7 @@ insert into public.products (slug, title, short_description, description, catego
   regular_price, sale_price, license_info, support_duration_months, current_version, status, is_featured, is_trending,
   is_demo, membership_eligible, download_limit, faq, published_at)
 select v.slug, v.title, v.short, v.descr, (select id from c where c.slug = v.cat), v.ptype, v.tech, v.fw, v.features,
-  v.req, v.install, v.files, v.demo, null, '/demo/' || v.slug || '.svg', v.reg, v.sale,
+  v.req, v.install, v.files, v.demo, null, '/demo/' || v.slug || '.jpg', v.reg, v.sale,
   'Regular license: use in one end product for yourself or one client. Resale of the source code is not permitted.',
   v.support, v.ver, 'published', v.featured, v.trending, true, v.member, v.dlimit,
   jsonb_build_array(jsonb_build_object('q', 'Is this a demo listing?', 'a', 'Yes. This is DEMO catalogue content for testing the store.')),
@@ -114,7 +114,9 @@ insert into public.product_versions (product_id, version, changelog, is_current)
 select id, current_version, 'Initial DEMO release.', true from public.products;
 
 insert into public.product_images (product_id, url, alt, sort_order)
-select id, '/demo/' || slug || '.svg', title || ' screenshot', 0 from public.products;
+select id, '/demo/' || slug || '.jpg', title || ' — desktop screenshot', 0 from public.products
+union all
+select id, '/demo/' || slug || '-mobile.jpg', title || ' — mobile screenshot', 1 from public.products;
 
 insert into public.product_tags (product_id, tag_id)
 select p.id, t.id from public.products p cross join public.tags t

@@ -22,7 +22,7 @@ A marketplace for selling website source code, scripts, SaaS templates, WordPres
 cd sourcehub
 npm install
 cp .env.example .env.local        # fill in Supabase keys at minimum
-npm run demo:assets               # regenerate DEMO product thumbnails (already committed)
+npm run demo:screenshots          # regenerate DEMO product screenshots (already committed)
 npm run dev
 ```
 
