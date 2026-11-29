@@ -79,10 +79,10 @@ export function ProductForm({ product, categories }: { product: P | null; catego
               <h2 className="mb-4 font-semibold">Pricing, license &amp; downloads</h2>
               <div className="grid gap-4 md:grid-cols-3">
                 <Field label="Regular price (৳)" name="regular_price" error={e.regular_price}>
-                  <Input id="regular_price" name="regular_price" type="number" min={0} step="0.01" required defaultValue={p.id ? p.regular_price ?? "" : 2440} />
+                  <Input id="regular_price" name="regular_price" type="number" min={0} step="0.01" required defaultValue={p.id ? p.regular_price ?? "" : 2000} />
                 </Field>
                 <Field label="Sale price (৳)" name="sale_price" hint="Leave empty for no discount" error={e.sale_price}>
-                  <Input id="sale_price" name="sale_price" type="number" min={0} step="0.01" defaultValue={p.id ? p.sale_price ?? "" : 2196} />
+                  <Input id="sale_price" name="sale_price" type="number" min={0} step="0.01" defaultValue={p.id ? p.sale_price ?? "" : 1800} />
                 </Field>
                 <Field label="Default license" name="default_license">
                   <Select id="default_license" name="default_license" defaultValue={p.default_license ?? "regular"}>

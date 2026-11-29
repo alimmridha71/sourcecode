@@ -110,8 +110,8 @@ from (values
    'https://example.com/demo/nova', 2500.00, 1900.00, 6, '2.2.0', false, true, true, null, 25)
 ) as v(slug, title, short, descr, cat, ptype, tech, fw, features, req, install, files, demo, reg, sale, support, ver, featured, trending, member, dlimit, age);
 
--- Store pricing: every product $20 → $18 (10% off) = ৳2,440 → ৳2,196 at ৳122 per $1.
-update public.products set regular_price = 2440, sale_price = 2196;
+-- Store pricing: every product ৳2,000 → ৳1,800 (10% off).
+update public.products set regular_price = 2000, sale_price = 1800;
 
 insert into public.product_versions (product_id, version, changelog, is_current)
 select id, current_version, 'Initial DEMO release.', true from public.products;
