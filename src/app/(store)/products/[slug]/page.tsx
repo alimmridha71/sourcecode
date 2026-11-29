@@ -16,7 +16,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getDisplayCurrency } from "@/lib/i18n";
 import { appUrl } from "@/lib/env";
-import { discountPercent, formatDate } from "@/lib/utils";
+import { discountLabelBn, discountPercent, formatDate } from "@/lib/utils";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -265,7 +265,7 @@ export default async function ProductPage({ params }: Props) {
           <Card className="p-5">
             <div className="flex items-baseline justify-between">
               <Price regular={Number(p.regular_price)} sale={p.sale_price == null ? null : Number(p.sale_price)} currency={currency} usdRate={settings.currency.usd_rate} className="text-3xl text-ink" />
-              {off > 0 ? <Badge tone="danger">Save {off}%</Badge> : null}
+              {off > 0 ? <Badge tone="danger" className="font-bangla text-sm">{discountLabelBn(off)}</Badge> : null}
             </div>
             {owned ? (
               <div className="mt-5 space-y-2">

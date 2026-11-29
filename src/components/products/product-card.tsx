@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Download, Eye, ShoppingCart } from "lucide-react";
 import { addToCartAction } from "@/actions/cart";
 import { Stars } from "@/components/ui/misc";
-import { convertFromBdt, discountPercent, formatMoney, type Currency } from "@/lib/utils";
+import { convertFromBdt, discountLabelBn, discountPercent, formatMoney, type Currency } from "@/lib/utils";
 import type { ProductCardData } from "@/lib/data/catalog";
 
 export function Price({ regular, sale, currency, usdRate, className }: { regular: number; sale: number | null; currency: Currency; usdRate: number; className?: string }) {
@@ -40,7 +40,7 @@ export function ProductCard({ p, currency, usdRate, labels }: { p: ProductCardDa
         </div>
         <div className="brand-gradient pointer-events-none absolute -right-2 bottom-5 py-1 pl-5 pr-3 text-white [clip-path:polygon(0_0,100%_0,100%_100%,0_100%,12px_50%)]">
           <Price regular={Number(p.regular_price)} sale={p.sale_price == null ? null : Number(p.sale_price)} currency={currency} usdRate={usdRate} />
-          {off > 0 ? <span className="ml-1.5 text-[11px] font-semibold">-{off}%</span> : null}
+          {off > 0 ? <span className="ml-1.5 font-bangla text-xs font-semibold">{discountLabelBn(off)}</span> : null}
         </div>
       </div>
       <div className="flex flex-1 flex-col px-2.5 pb-3 pt-4">

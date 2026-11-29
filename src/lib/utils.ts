@@ -66,3 +66,15 @@ export function safeRedirectPath(next: string | null | undefined, fallback = "/a
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
   return next;
 }
+
+const BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+
+/** Converts ASCII digits to Bangla digits, e.g. 10 -> "১০". */
+export function toBanglaDigits(value: number | string) {
+  return String(value).replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)]);
+}
+
+/** Discount label shown on cards and product pages, e.g. "১০% ছাড়". */
+export function discountLabelBn(percent: number) {
+  return `${toBanglaDigits(percent)}% ছাড়`;
+}
