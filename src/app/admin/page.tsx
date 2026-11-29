@@ -40,6 +40,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
     db.from("products").select("id, title, sales_count, effective_price").order("sales_count", { ascending: false }).limit(5),
   ]);
   const { count: totalOrders } = await db.from("orders").select("id", { count: "exact", head: true });
+  const { count: walletToVerify } = await db.from("payments").select("id", { count: "exact", head: true }).in("provider", ["bkash_manual", "nagad_manual"]).eq("status", "pending");
   const { data: allPaid } = await db.from("orders").select("total, currency").eq("status", "paid").limit(100000);
 
   const toBdt = (amount: number, currency: string) => (currency === "USD" ? amount * settings.currency.usd_rate : amount);
@@ -59,6 +60,11 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
     <div>
       <PageHeader title="Dashboard" description="All figures are calculated live from the database. Revenue in BDT (USD orders converted at the configured rate)." />
       {error ? <Alert tone="error" className="mb-4">You need super admin permissions for that action.</Alert> : null}
+      {walletToVerify ? (
+        <Alert tone="warning" className="mb-4" title={`${walletToVerify} bKash/Nagad payment(s) waiting for you to verify`}>
+          <Link href="/admin/orders?status=pending" className="font-semibold underline">Open pending orders</Link> and confirm each one after checking your wallet app.
+        </Alert>
+      ) : null}
       {missing.length ? (
         <Alert tone="warning" className="mb-4" title="Integrations needing credentials">
           {missing.join(", ")} — see <Link href="/admin/settings" className="underline">Settings → Integrations</Link>.

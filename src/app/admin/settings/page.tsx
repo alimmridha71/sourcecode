@@ -21,6 +21,10 @@ const titles: Record<keyof SiteSettings, { title: string; help?: string }> = {
   footer: { title: "Footer" },
   security: { title: "Security", help: "Signed download link lifetime (30–900 s) and downloads per user per hour." },
   membership: { title: "Membership" },
+  manual_payment: {
+    title: "Manual bKash / Nagad payment (Send Money + TrxID)",
+    help: "Customers send money to your number and enter the Transaction ID. You check your bKash/Nagad app, then confirm the order in Admin → Orders. Numbers must look like 01XXXXXXXXX. account_type: personal (Send Money) or merchant (Payment).",
+  },
 };
 
 export default async function AdminSettings() {

@@ -18,9 +18,9 @@ export const metadata: Metadata = { title: "Order status", robots: { index: fals
 export default async function ResultPage({ searchParams }: { searchParams: Promise<{ order?: string; status?: string }> }) {
   const { order: orderNumber, status: hint } = await searchParams;
   const user = await getSessionUser();
-  let order: { id: string; order_number: string; status: string; total: number; currency: string; user_id: string | null; kind: string } | null = null;
+  let order: { id: string; order_number: string; status: string; total: number; currency: string; user_id: string | null; kind: string; payment_method: string } | null = null;
   if (orderNumber && /^SH-\d{6}-\d{6}$/.test(orderNumber) && isSupabaseConfigured()) {
-    const { data } = await createAdminClient().from("orders").select("id, order_number, status, total, currency, user_id, kind").eq("order_number", orderNumber).maybeSingle();
+    const { data } = await createAdminClient().from("orders").select("id, order_number, status, total, currency, user_id, kind, payment_method").eq("order_number", orderNumber).maybeSingle();
     order = data;
   }
   const mine = order && user && order.user_id === user.id;
@@ -30,7 +30,9 @@ export default async function ResultPage({ searchParams }: { searchParams: Promi
   const view =
     status === "paid"
       ? { Icon: CheckCircle2, tone: "text-success", title: "Payment verified — thank you!", text: "Your order is complete and your downloads are ready." }
-      : status === "pending"
+      : status === "pending" && order?.payment_method.endsWith("_manual")
+        ? { Icon: Clock, tone: "text-warning", title: "Payment details received", text: "Thank you! We're checking your Transaction ID in our account. As soon as it's verified, your order is confirmed and the downloads appear in your account (you'll also get an email). This usually takes a few hours." }
+        : status === "pending"
         ? { Icon: Clock, tone: "text-warning", title: "Waiting for payment confirmation", text: "We haven't received a verified confirmation from the payment provider yet. This page updates when it arrives — refresh in a minute. If you were charged, no action is needed." }
         : status === "cancelled"
           ? { Icon: XCircle, tone: "text-muted", title: "Payment cancelled", text: "You cancelled the payment. Your cart is still saved." }

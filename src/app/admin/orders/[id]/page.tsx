@@ -5,6 +5,7 @@ import { AdminForm } from "@/components/admin/simple-forms";
 import { Card, PageHeader, StatusBadge, Table } from "@/components/ui/misc";
 import { Checkbox, Field, Input, Textarea } from "@/components/ui/form";
 import { ConfirmSubmit } from "@/components/ui/submit-button";
+import { confirmManualPaymentAction, rejectManualPaymentAction } from "@/actions/admin/orders";
 import { cancelOrderAction, manualMarkPaidAction, refundOrderAction, resendInvoiceAction, saveOrderNoteAction, setOrderAccessAction, verifyPaymentAction } from "@/actions/admin/orders";
 import { formatDate, formatMoney, type Currency } from "@/lib/utils";
 
@@ -24,6 +25,8 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
   const c = o.currency as Currency;
   const captured = o.payments.find((p) => p.status === "succeeded" || p.status === "refunded");
   const refundable = captured ? Number(captured.amount) - Number(captured.refunded_amount) : 0;
+  const walletPending = o.payments.find((p) => p.provider.endsWith("_manual") && p.status === "pending");
+  const walletInfo = (walletPending?.raw_init ?? {}) as { sender_number?: string; paid_to?: string; wallet?: string; submitted_at?: string };
 
   return (
     <div className="space-y-6">
@@ -32,6 +35,31 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
         description={`${formatDate(o.created_at, true)} · ${o.kind} · ${o.payment_method}${o.invoices ? ` · ${o.invoices.invoice_number}` : ""}`}
         actions={<StatusBadge status={o.status} />}
       />
+
+      {walletPending ? (
+        <Card className="border-2 border-amber-300 bg-amber-50 p-5">
+          <h2 className="text-lg font-bold">Verify {walletInfo.wallet ?? "wallet"} payment</h2>
+          <p className="mt-1 text-sm text-ink-soft">Open your {walletInfo.wallet ?? "bKash/Nagad"} app → transaction history and look for this payment. Only confirm if the TrxID AND the amount match.</p>
+          <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-4">
+            <div className="rounded-lg bg-white p-3"><dt className="text-muted">TrxID</dt><dd className="font-mono text-base font-bold">{walletPending.provider_txn_id}</dd></div>
+            <div className="rounded-lg bg-white p-3"><dt className="text-muted">Amount to expect</dt><dd className="text-base font-bold">{formatMoney(Number(walletPending.amount), walletPending.currency as Currency)}</dd></div>
+            <div className="rounded-lg bg-white p-3"><dt className="text-muted">Sent from</dt><dd className="font-mono text-base">{walletInfo.sender_number}</dd></div>
+            <div className="rounded-lg bg-white p-3"><dt className="text-muted">Sent to · submitted</dt><dd>{walletInfo.paid_to} · {walletInfo.submitted_at ? formatDate(walletInfo.submitted_at, true) : "—"}</dd></div>
+          </dl>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <AdminForm action={confirmManualPaymentAction} submitLabel="Confirm payment & give access">
+              <input type="hidden" name="payment_id" value={walletPending.id} />
+              <Checkbox name="confirm" label={`I found TrxID ${walletPending.provider_txn_id} for ${formatMoney(Number(walletPending.amount), walletPending.currency as Currency)} in my app`} required />
+            </AdminForm>
+            <AdminForm action={rejectManualPaymentAction} submitLabel="Reject" submitVariant="danger">
+              <input type="hidden" name="payment_id" value={walletPending.id} />
+              <Field label="Reason (sent to the customer)" name="reason">
+                <Input id="reject-reason" name="reason" placeholder="TrxID not found / amount did not match" />
+              </Field>
+            </AdminForm>
+          </div>
+        </Card>
+      ) : null}
 
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="p-5 xl:col-span-2">

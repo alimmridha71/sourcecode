@@ -16,6 +16,8 @@ import { safeSend } from "@/lib/email/send";
 import { appUrl } from "@/lib/env";
 import { formatMoney, type Currency } from "@/lib/utils";
 import { checkoutSchema, zodFieldErrors, type ActionState } from "@/lib/validation/schemas";
+import { isManualMethod, manualMethods, normalizeBdMobile, normalizeTrxId } from "@/lib/payments/manual";
+import { getServerEnv } from "@/lib/env";
 import type { PricingResult } from "@/lib/pricing";
 
 /**
@@ -37,10 +39,17 @@ export async function placeOrderAction(_: ActionState, fd: FormData): Promise<Ac
     return { error: "Use your account email address for this order.", fieldErrors: { customer_email: ["Must match your account email"] } };
   }
 
-  const provider = getProvider(input.payment_method);
+  // Either an online gateway (redirect + provider verification) or a manual wallet
+  // payment (Send Money + TrxID, confirmed later by an admin).
+  const manual = isManualMethod(input.payment_method) ? manualMethods(settings.manual_payment).find((m) => m.id === input.payment_method) ?? null : null;
+  const provider = manual ? null : getProvider(input.payment_method);
   const enabled = availableProviders(settings.payments).map((p) => p.id);
-  if (!provider || !enabled.includes(provider.id)) return { error: "That payment method is not available." };
-  const currency: Currency = provider.currencies.includes("BDT") ? "BDT" : "USD";
+  if (!manual && (!provider || !enabled.includes(provider.id))) return { error: "That payment method is not available." };
+  const methodId = manual ? manual.id : provider!.id;
+  const currency: Currency = manual || provider!.currencies.includes("BDT") ? "BDT" : "USD";
+  const senderNumber = manual ? normalizeBdMobile(input.sender_number ?? "") : null;
+  const trxId = manual ? normalizeTrxId(input.trx_id ?? "") : null;
+  if (manual && (!senderNumber || !trxId)) return { error: "Enter the number you paid from and the Transaction ID." };
 
   const db = createAdminClient();
 
@@ -48,7 +57,7 @@ export async function placeOrderAction(_: ActionState, fd: FormData): Promise<Ac
   const { data: existing } = await db.from("orders").select("id, status, user_id, order_number").eq("idempotency_key", input.idempotency_key).maybeSingle();
   if (existing) {
     if (existing.user_id !== (user?.id ?? null)) return { error: "Invalid checkout session. Please reload the page." };
-    if (existing.status === "paid") redirect(`/checkout/result?order=${encodeURIComponent(existing.order_number)}`);
+    if (existing.status === "paid" || manual) redirect(`/checkout/result?order=${encodeURIComponent(existing.order_number)}`);
     let url: string;
     try {
       url = await startPayment(existing.id);
@@ -114,7 +123,7 @@ export async function placeOrderAction(_: ActionState, fd: FormData): Promise<Ac
       coupon_id: couponRow?.id ?? null,
       coupon_code: couponRow?.code ?? null,
       status: "pending",
-      payment_method: provider.id,
+      payment_method: methodId,
       idempotency_key: input.idempotency_key,
       client_ip: ip,
     })
@@ -156,6 +165,31 @@ export async function placeOrderAction(_: ActionState, fd: FormData): Promise<Ac
       const { error: paidErr } = await db.rpc("mark_order_paid", { p_order_id: order.id, p_payment_id: pay.id, p_txn_id: `free-${order.order_number}`, p_amount: 0, p_currency: currency, p_raw: { reason: "zero_total" } });
       if (!paidErr) await notifyOrderPaid(order.id);
     }
+    redirect(`/checkout/result?order=${encodeURIComponent(order.order_number)}`);
+  }
+
+  if (manual) {
+    // The TrxID is stored as the provider transaction id; a unique index stops the
+    // same TrxID being reused for a second order.
+    const { error: payErr } = await db.from("payments").insert({
+      order_id: order.id,
+      provider: manual.id,
+      provider_txn_id: trxId,
+      amount: pricing.total,
+      currency,
+      status: "pending",
+      raw_init: { sender_number: senderNumber, paid_to: manual.number, wallet: manual.wallet, account_type: manual.accountType, submitted_at: new Date().toISOString() },
+    });
+    if (payErr) {
+      await db.from("orders").update({ status: "cancelled", cancelled_at: new Date().toISOString(), admin_note: "Duplicate or invalid TrxID at checkout" }).eq("id", order.id);
+      return payErr.code === "23505"
+        ? { error: "This Transaction ID has already been used for another order. Please check your SMS and enter the correct TrxID.", fieldErrors: { trx_id: ["Already used"] } }
+        : { error: "Could not save your payment details. Please try again." };
+    }
+    await safeSend(getServerEnv().ADMIN_NOTIFICATION_EMAIL, {
+      template: "admin_verify_payment",
+      data: { orderNumber: order.order_number, total: formatMoney(pricing.total, currency), customer: input.customer_email, wallet: manual.wallet, trxId: trxId!, sender: senderNumber!, url: `${appUrl()}/admin/orders/${order.id}` },
+    });
     redirect(`/checkout/result?order=${encodeURIComponent(order.order_number)}`);
   }
 

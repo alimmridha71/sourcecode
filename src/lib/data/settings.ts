@@ -16,6 +16,7 @@ export type SiteSettings = {
   footer: { about: string; copyright: string };
   security: { download_url_ttl_seconds: number; downloads_per_hour: number };
   membership: { allow_plan_change: boolean };
+  manual_payment: { enabled: boolean; bkash_number: string; nagad_number: string; account_type: string; verify_hours: number; instructions: string };
 };
 
 export const DEFAULT_SETTINGS: SiteSettings = {
@@ -35,6 +36,14 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   footer: { about: "Premium source code and digital products.", copyright: "All rights reserved." },
   security: { download_url_ttl_seconds: 300, downloads_per_hour: 30 },
   membership: { allow_plan_change: true },
+  manual_payment: {
+    enabled: false,
+    bkash_number: "",
+    nagad_number: "",
+    account_type: "personal",
+    verify_hours: 6,
+    instructions: "Use Send Money from your bKash/Nagad app, then enter the number you paid from and the Transaction ID (TrxID).",
+  },
 };
 
 /** All settings (public and private) — server use only. */

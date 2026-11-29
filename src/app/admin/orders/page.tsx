@@ -39,7 +39,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
         </select>
         <select name="method" defaultValue={sp.method ?? ""} className="h-10 rounded-lg border border-line bg-white px-2 text-sm">
           <option value="">All methods</option>
-          {["sslcommerz", "bkash", "stripe", "manual"].map((m) => (
+          {["sslcommerz", "bkash", "stripe", "bkash_manual", "nagad_manual", "manual"].map((m) => (
             <option key={m} value={m}>
               {m}
             </option>

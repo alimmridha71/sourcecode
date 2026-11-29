@@ -48,7 +48,9 @@ export type EmailTemplate =
   | { template: "membership_renewed"; data: { name: string; plan: string; expires: string; url: string } }
   | { template: "refund_confirmation"; data: { name: string; orderNumber: string; amount: string } }
   | { template: "ticket_update"; data: { name: string; ticketNumber: string; subject: string; message: string; url: string } }
-  | { template: "admin_order"; data: { orderNumber: string; total: string; customer: string; url: string } };
+  | { template: "admin_order"; data: { orderNumber: string; total: string; customer: string; url: string } }
+  | { template: "admin_verify_payment"; data: { orderNumber: string; total: string; customer: string; wallet: string; trxId: string; sender: string; url: string } }
+  | { template: "payment_rejected"; data: { name: string; orderNumber: string; reason: string; url: string } };
 
 export function renderTemplate(t: EmailTemplate, brandName: string): { subject: string; element: ReactNode } {
   switch (t.template) {
@@ -147,6 +149,30 @@ export function renderTemplate(t: EmailTemplate, brandName: string): { subject: 
             <Text style={p}>Hi {t.data.name}, there is a new reply on ticket {t.data.ticketNumber}:</Text>
             <Text style={{ ...p, backgroundColor: brand.bg, padding: 12, borderRadius: 8 }}>{t.data.message}</Text>
             <Cta href={t.data.url} label="View ticket" />
+          </Layout>
+        ),
+      };
+    case "admin_verify_payment":
+      return {
+        subject: `Verify ${t.data.wallet} payment — ${t.data.orderNumber} (${t.data.total})`,
+        element: (
+          <Layout brandName={brandName} preview="Payment waiting for verification" title="Payment waiting for verification">
+            <Text style={p}>
+              {t.data.customer} says they sent {t.data.total} by {t.data.wallet} from {t.data.sender}. TrxID: <b>{t.data.trxId}</b>.
+            </Text>
+            <Text style={p}>Check your {t.data.wallet} app for this TrxID and amount, then confirm or reject the order.</Text>
+            <Cta href={t.data.url} label="Open order" />
+          </Layout>
+        ),
+      };
+    case "payment_rejected":
+      return {
+        subject: `Payment could not be verified — ${t.data.orderNumber}`,
+        element: (
+          <Layout brandName={brandName} preview="Payment not verified" title="We could not verify your payment">
+            <Text style={p}>Hi {t.data.name}, we could not find the payment for order {t.data.orderNumber}. Reason: {t.data.reason}</Text>
+            <Text style={p}>If you did pay, reply to this email or open a support ticket with your payment SMS.</Text>
+            <Cta href={t.data.url} label="Contact support" />
           </Layout>
         ),
       };

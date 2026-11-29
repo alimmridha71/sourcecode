@@ -52,7 +52,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                     <Link href={`/account/orders/${o.id}`} className="text-sm font-semibold text-brand-700">
                       {o.status === "paid" ? "Invoice" : "View"}
                     </Link>
-                    {o.status === "pending" || o.status === "failed" ? (
+                    {o.status === "pending" && o.payment_method.endsWith("_manual") ? (
+                      <span className="ml-3 text-xs font-semibold text-warning">Awaiting verification</span>
+                    ) : (o.status === "pending" || o.status === "failed") && !o.payment_method.endsWith("_manual") ? (
                       <form action={retryPaymentAction} className="ml-3 inline">
                         <input type="hidden" name="orderId" value={o.id} />
                         <button className="text-sm font-semibold text-accent-500">Pay now</button>

@@ -7,6 +7,7 @@ import { calculateTotals, type PricingResult } from "@/lib/pricing";
 import { getSessionUser } from "@/lib/auth/session";
 import { getSettings } from "@/lib/data/settings";
 import { availableProviders } from "@/lib/payments/registry";
+import { manualMethods } from "@/lib/payments/manual";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { CouponForm } from "@/components/cart/coupon-form";
@@ -58,11 +59,22 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const usd = needsUsd ? await priceFor("USD") : null;
 
   const billing = (user?.profile.billing_address ?? {}) as Record<string, string | null>;
-  const formMethods = methods.map((m) => {
-    const currency: Currency = m.currencies.includes("BDT") ? "BDT" : "USD";
-    const total = currency === "BDT" ? bdt.pricing.total : usd?.pricing.total ?? 0;
-    return { id: m.id, label: m.label, description: m.description, currency, totalLabel: formatMoney(total, currency) };
-  });
+  const formMethods = [
+    ...methods.map((m) => {
+      const currency: Currency = m.currencies.includes("BDT") ? "BDT" : "USD";
+      const total = currency === "BDT" ? bdt.pricing.total : usd?.pricing.total ?? 0;
+      return { id: m.id as string, label: m.label, description: m.description, currency, totalLabel: formatMoney(total, currency) };
+    }),
+    // Manual wallet payments (Send Money + TrxID), verified by an admin.
+    ...manualMethods(settings.manual_payment).map((m) => ({
+      id: m.id as string,
+      label: m.label,
+      description: m.description,
+      currency: "BDT" as Currency,
+      totalLabel: formatMoney(bdt.pricing.total, "BDT"),
+      manual: { wallet: m.wallet, number: m.number, accountType: m.accountType, instructions: settings.manual_payment.instructions, verifyHours: settings.manual_payment.verify_hours },
+    })),
+  ];
 
   return (
     <div className="container-page py-10">

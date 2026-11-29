@@ -132,3 +132,51 @@ export const saveOrderNoteAction = adminAction(async (admin, fd) => {
   await audit(admin.id, "order.note", "order", id);
   return { ok: true, message: "Note saved." };
 });
+
+// ---------------------------------------------------------------------------
+// Manual wallet payments (Send Money + TrxID)
+// ---------------------------------------------------------------------------
+
+/** Admin checked their bKash/Nagad app and found the TrxID with the right amount. */
+export const confirmManualPaymentAction = adminAction(async (admin, fd) => {
+  const paymentId = uuid(fd, "payment_id");
+  if (fd.get("confirm") !== "on") return { error: "Tick the box to confirm you found this payment in your wallet app." };
+  const db = createAdminClient();
+  const { data: p } = await db.from("payments").select("id, order_id, provider, provider_txn_id, amount, currency, status, raw_init, orders(status)").eq("id", paymentId).single();
+  if (!p || !p.provider.endsWith("_manual")) return { error: "Not a manual payment." };
+  if (p.status !== "pending") return { error: `This payment is already ${p.status}.` };
+  if (!p.orders || !["pending", "failed"].includes(p.orders.status)) return { error: "This order can no longer be confirmed." };
+  const { error } = await db.rpc("mark_order_paid", {
+    p_order_id: p.order_id,
+    p_payment_id: p.id,
+    p_txn_id: p.provider_txn_id ?? "",
+    p_amount: Number(p.amount),
+    p_currency: p.currency,
+    p_raw: { verified_by: admin.id, verified_at: new Date().toISOString(), method: "manual_wallet_check", submitted: p.raw_init } as Json,
+    p_actor: admin.id,
+  });
+  if (error) return { error: error.message };
+  await audit(admin.id, "payment.manual_wallet_confirmed", "order", p.order_id, { provider: p.provider, trx: p.provider_txn_id, amount: p.amount });
+  await notifyOrderPaid(p.order_id);
+  revalidatePath(`/admin/orders/${p.order_id}`);
+  revalidatePath("/admin/orders");
+  return { ok: true, message: "Payment confirmed — the customer now has access and has been notified." };
+});
+
+/** TrxID not found / wrong amount: the order is marked failed and the customer told why. */
+export const rejectManualPaymentAction = adminAction(async (admin, fd) => {
+  const paymentId = uuid(fd, "payment_id");
+  const reason = str(fd, "reason") || "We could not find this Transaction ID in our account.";
+  const db = createAdminClient();
+  const { data: p } = await db.from("payments").select("id, order_id, provider, provider_txn_id, status, orders(order_number, customer_name, customer_email, status)").eq("id", paymentId).single();
+  if (!p || !p.provider.endsWith("_manual")) return { error: "Not a manual payment." };
+  if (p.status !== "pending") return { error: `This payment is already ${p.status}.` };
+  await db.from("payments").update({ status: "failed", failure_reason: `Rejected by admin: ${reason}`.slice(0, 500) }).eq("id", p.id);
+  await db.from("orders").update({ status: "failed" }).eq("id", p.order_id).eq("status", "pending");
+  await audit(admin.id, "payment.manual_wallet_rejected", "order", p.order_id, { provider: p.provider, trx: p.provider_txn_id, reason });
+  if (p.orders) {
+    await safeSend(p.orders.customer_email, { template: "payment_rejected", data: { name: p.orders.customer_name, orderNumber: p.orders.order_number, reason, url: `${appUrl()}/account/support/new` } });
+  }
+  revalidatePath(`/admin/orders/${p.order_id}`);
+  return { ok: true, message: "Payment rejected and the customer was notified." };
+});

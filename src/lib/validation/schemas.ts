@@ -49,11 +49,20 @@ export const checkoutSchema = z.object({
   address: optionalText(300),
   city: optionalText(80),
   country: trimmed(80).default("Bangladesh"),
-  payment_method: z.enum(["sslcommerz", "bkash", "stripe", "nagad"]),
+  payment_method: z.enum(["sslcommerz", "bkash", "stripe", "nagad", "bkash_manual", "nagad_manual"]),
   idempotency_key: z.uuid(),
   accept_terms: z.literal("on", { message: "Please accept the terms" }),
   plan: z.string().trim().max(60).optional(),
-});
+  // Manual wallet payments only (Send Money + TrxID)
+  sender_number: z.string().trim().max(20).optional(),
+  trx_id: z.string().trim().max(30).optional(),
+})
+  .superRefine((v, ctx) => {
+    if (v.payment_method !== "bkash_manual" && v.payment_method !== "nagad_manual") return;
+    const digits = (v.sender_number ?? "").replace(/[^\d]/g, "").replace(/^880/, "0").replace(/^8801/, "01");
+    if (!/^01[3-9]\d{8}$/.test(digits)) ctx.addIssue({ code: "custom", path: ["sender_number"], message: "Enter the 11-digit number you paid from (01XXXXXXXXX)" });
+    if (!/^[A-Za-z0-9]{6,20}$/.test((v.trx_id ?? "").replace(/\s+/g, ""))) ctx.addIssue({ code: "custom", path: ["trx_id"], message: "Enter the Transaction ID (TrxID) from your payment SMS" });
+  });
 
 export const profileSchema = z.object({
   full_name: trimmed(120).min(2),
