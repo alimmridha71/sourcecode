@@ -85,13 +85,13 @@ export function ChatAssistant({ name, greeting }: { name: string; greeting: stri
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="brand-gradient fixed bottom-20 left-4 z-40 inline-flex h-14 items-center gap-2 rounded-full px-4 font-semibold text-white shadow-lg transition hover:scale-105 md:bottom-5 md:left-5"
+          className="brand-gradient fixed bottom-20 right-4 z-40 inline-flex h-14 items-center gap-2 rounded-full px-4 font-semibold text-white shadow-lg transition hover:scale-105 md:bottom-5 md:right-5"
           aria-label={`Open ${name}`}
         >
           <Sparkles className="size-5" aria-hidden /> <span className="hidden sm:inline">Ask AI</span>
         </button>
       ) : (
-        <div role="dialog" aria-label={name} className="fixed inset-x-3 bottom-20 z-50 flex max-h-[75dvh] flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl sm:inset-x-auto sm:left-5 sm:w-[380px] md:bottom-5">
+        <div role="dialog" aria-label={name} className="fixed inset-x-3 bottom-20 z-50 flex max-h-[75dvh] flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl sm:inset-x-auto sm:right-5 sm:w-[380px] md:bottom-5">
           <div className="brand-gradient flex items-center justify-between px-4 py-3 text-white">
             <p className="flex items-center gap-2 font-semibold">
               <Bot className="size-5" aria-hidden /> {name}
