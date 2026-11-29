@@ -31,6 +31,22 @@ export async function PUT(req: NextRequest) {
   if (!req.body) return NextResponse.json({ error: "Empty upload." }, { status: 400, headers: noStoreHeaders });
 
   if (await bucket.head(claims.k)) return NextResponse.json({ error: "This upload link was already used." }, { status: 409, headers: noStoreHeaders });
-  await bucket.put(claims.k, req.body, { httpMetadata: { contentType: claims.t } });
+  // R2 needs a stream with a declared length. FixedLengthStream (Workers runtime) streams
+  // the body through without buffering it in memory and errors if the size differs.
+  const FLS = (globalThis as unknown as { FixedLengthStream?: new (n: number) => TransformStream }).FixedLengthStream;
+  let body: ReadableStream | ArrayBuffer;
+  if (FLS) {
+    const { readable, writable } = new FLS(claims.s);
+    void req.body.pipeTo(writable).catch(() => undefined);
+    body = readable;
+  } else {
+    body = await req.arrayBuffer();
+  }
+  try {
+    await bucket.put(claims.k, body, { httpMetadata: { contentType: claims.t } });
+  } catch (err) {
+    console.error("R2 upload failed", err);
+    return NextResponse.json({ error: "Storage rejected the upload. Please retry." }, { status: 502, headers: noStoreHeaders });
+  }
   return NextResponse.json({ ok: true }, { headers: noStoreHeaders });
 }
