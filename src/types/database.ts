@@ -1371,6 +1371,97 @@ export type Database = {
           },
         ]
       }
+      payment_reviews: {
+        Row: {
+          id: string
+          order_id: string | null
+          payment_id: string | null
+          provider: string | null
+          reason: string
+          amount: number | null
+          currency: string | null
+          expected_amount: number | null
+          expected_currency: string | null
+          order_status: string | null
+          provider_txn_id: string | null
+          raw: Json
+          status: string
+          seen_count: number
+          last_seen_at: string
+          resolution_note: string | null
+          resolved_by: string | null
+          resolved_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          order_id?: string | null
+          payment_id?: string | null
+          provider?: string | null
+          reason: string
+          amount?: number | null
+          currency?: string | null
+          expected_amount?: number | null
+          expected_currency?: string | null
+          order_status?: string | null
+          provider_txn_id?: string | null
+          raw?: Json
+          status?: string
+          seen_count?: number
+          last_seen_at?: string
+          resolution_note?: string | null
+          resolved_by?: string | null
+          resolved_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          order_id?: string | null
+          payment_id?: string | null
+          provider?: string | null
+          reason?: string
+          amount?: number | null
+          currency?: string | null
+          expected_amount?: number | null
+          expected_currency?: string | null
+          order_status?: string | null
+          provider_txn_id?: string | null
+          raw?: Json
+          status?: string
+          seen_count?: number
+          last_seen_at?: string
+          resolution_note?: string | null
+          resolved_by?: string | null
+          resolved_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_reviews_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_reviews_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_reviews_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payments: {
         Row: {
           id: string
@@ -2209,8 +2300,10 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       mark_order_paid: { Args: { p_order_id: string; p_payment_id: string; p_txn_id: string; p_amount: number; p_currency: string; p_raw?: Json; p_actor?: string }; Returns: Json }
+      mark_order_paid_unchecked: { Args: { p_order_id: string; p_payment_id: string; p_txn_id: string; p_amount: number; p_currency: string; p_raw?: Json; p_actor?: string }; Returns: Json }
       mark_order_refunded: { Args: { p_order_id: string; p_amount: number; p_actor: string; p_reason?: string }; Returns: Json }
       phone_key: { Args: { p: string }; Returns: string }
+      queue_payment_review: { Args: { p_order_id: string; p_payment_id: string; p_provider: string; p_reason: string; p_amount: number; p_currency: string; p_txn_id: string; p_raw?: Json }; Returns: string }
       record_product_view: { Args: { p_product: string }; Returns: undefined }
     }
     Enums: {

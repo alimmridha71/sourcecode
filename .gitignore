@@ -51,3 +51,6 @@ next-env.d.ts
 /test-results/
 /playwright-report/
 /coverage/
+
+# temporary hold folder used by scripts/cf-build-clean.mjs
+.tmp-env-hold-*

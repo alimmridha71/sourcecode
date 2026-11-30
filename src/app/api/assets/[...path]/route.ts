@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { filesBucket } from "@/lib/cloudflare/binding";
+import { isPublicImageKey } from "@/lib/cloudflare/asset-policy";
 
 /**
  * Public product images (thumbnails, screenshots) stored under `images/` in the
@@ -9,7 +10,7 @@ import { filesBucket } from "@/lib/cloudflare/binding";
 export async function GET(_req: NextRequest, ctx: { params: Promise<{ path: string[] }> }) {
   const { path } = await ctx.params;
   const key = path.map((p) => decodeURIComponent(p)).join("/");
-  if (!key.startsWith("images/") || key.includes("..")) return new NextResponse("Not found", { status: 404 });
+  if (!isPublicImageKey(key)) return new NextResponse("Not found", { status: 404 });
   const bucket = filesBucket();
   if (!bucket) return new NextResponse("Not found", { status: 404 });
   const obj = await bucket.get(key);

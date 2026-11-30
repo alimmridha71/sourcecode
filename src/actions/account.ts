@@ -51,7 +51,10 @@ export async function submitReviewAction(_: ActionState, fd: FormData): Promise<
     title: parsed.data.title,
     body: parsed.data.body,
   };
-  const { error } = existing ? await supabase.from("reviews").update(payload).eq("id", existing.id) : await supabase.from("reviews").insert(payload);
+  // Edits may only change the review content (column grants + trigger enforce this; the edit goes back to moderation).
+  const { error } = existing
+    ? await supabase.from("reviews").update({ rating: payload.rating, title: payload.title, body: payload.body }).eq("id", existing.id)
+    : await supabase.from("reviews").insert(payload);
   if (error) return { error: "Only verified purchasers can review this product." };
   revalidatePath("/account/reviews");
   return { ok: true, message: "Thanks! Your review will appear after moderation." };

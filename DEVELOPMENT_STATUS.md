@@ -1,32 +1,47 @@
 # Development status — SourceHub
 
-**Overall:** the full application is implemented. It builds, typechecks, lints and passes all automated tests: 87 unit/database tests and 36 end-to-end tests.
+_Last updated: 2026-11-30 (secret exposure remediation — see `docs/SECURITY_CHECKLIST.md` → Secret exposure incident, and `docs/EMERGENCY_RELEASE.md`)_
 
-**It is not production-ready yet.** Real credentials still need to be configured and verified for Supabase, Cloudflare R2, Resend and the payment gateways. The Cloudflare Workers bundle has not been built or deployed from this machine (Windows symlink limitation; the Linux CI workflow is provided).
+> **Security incident (open):** the live production Worker contains the production service-role key, `CRON_SECRET` and `FILE_URL_SECRET` (bundled from `.env.local`). Replacement credentials and a clean rebuild of the current production version are prepared and tested. The emergency release is **awaiting approval**. Test-account passwords are already rotated.
 
-## Live connection status (updated 2026-11-29)
+**Overall:** the application is implemented. Latest verification (2026-11-30): typecheck, lint, 168/168 unit+DB tests, 68/68 e2e locally and 68/68 against the deployed **staging** Worker, 8/8 payment tests and 13/13 UI journeys (real R2) on staging, Next.js build and the clean Cloudflare builds. See `STAGING_REPORT.md` and `TEST_REPORT.md`.
 
-- **Supabase: connected.** Project `sourcecode` (ref `hummczdommcrusxbleog`, region ap-southeast-2 / Sydney).
-  - All 4 migrations and the seed are applied: 12 DEMO products, 17 categories, 3 plans.
-  - Live checks passed:
-    - the public key sees only published products
-    - private files, coupons and the payment functions are blocked
-    - signup ignores role metadata
-  - Auth settings: redirect allow-list set for localhost:3000 and localhost:3200; minimum password length 8.
-- **Test data to remove before going live:**
-  - accounts `customer.test@sourcehub.test` (customer) and `admin.test@sourcehub.test` (super admin), with credentials only in `.env.local`
-  - test coupon `WELCOME10` (10%), created through the admin UI
-- **Checked by hand in the browser against live data:**
-  - storefront: homepage, catalogue, product page
-  - cart and checkout: guest cart, guest cart merged on login, coupon validation (invalid and valid), checkout's "payments not available" state
-  - accounts: customer dashboard, customer blocked from `/admin`
-  - admin: dashboard, product list, coupon creation
-- **Cloudflare R2: NOT connected.**
-  - The R2 access key pair is rejected: HTTP 401 on every call, on both endpoints.
-  - Both Cloudflare API tokens fail Cloudflare's own token-verify check ("Invalid API Token").
-  - The values are in `.env.local` but need replacing with a working R2 API token.
-  - The `sourcecode` bucket also has a public r2.dev URL. Source code must live in a bucket with public access **off**; use a second bucket for thumbnails.
-- **Latency:** the Supabase project is in Sydney. Pages making several queries took about 2–5 s from here. A Singapore (ap-southeast-1) project would be noticeably faster for Bangladesh.
+**It is not production-ready.** No payment gateway, email (Resend) or AI credentials are configured. The latest security patch is **not deployed** and its migration is **not applied** to the live database.
+
+## Code vs. live — what is actually verified
+
+| Item | In code | Live / real service |
+| --- | --- | --- |
+| Staging | ✅ | ✅ **Deployed** at `https://sourcehub-staging.flixbangla.workers.dev` with its own Supabase project (`irgwjoegfbrkjaulldsu`, Singapore, all 8 migrations), private bucket `sourcecode-staging` and secrets. |
+| Website on Cloudflare Workers | ✅ | ✅ Deployed at `https://sourcehub.flixbangla.workers.dev`, with the code **up to commit `715bd15`** (Banglish chat assistant). The 2026-11-30 security patch is **not** deployed. |
+| Supabase database | ✅ 8 migrations | ✅ Project `sourcecode` (ref `hummczdommcrusxbleog`, Sydney). Migrations **1–7 applied**; **migration 8 (`20261130000008_security_hardening.sql`) NOT applied**. Seed applied. |
+| Cloudflare R2 | ✅ binding `FILES` → bucket `sourcecode` | ✅ Real connection test 2026-11-30 (`wrangler r2 bucket info`): reachable, 2 objects. r2.dev public access **disabled**, **no** custom domain. Live checks: image route refuses `products/…` (404), download without token → 403. Admin upload and customer download worked on Workers (2026-11-29). R2 S3 API keys: **not working / not used**. |
+| GitHub | ✅ | ✅ Repo `alimmridha71/sourcecode`, last pushed commit `715bd15`. The security patch is **not committed or pushed** yet. CI "verify" job passes; the CI deploy job fails (no `CLOUDFLARE_API_TOKEN` secret). |
+| Payments (SSLCommerz, bKash, Stripe) | ✅ adapters + verification + review queue | ❌ No credentials. Never run against a sandbox. |
+| Manual bKash/Nagad (Send Money + TrxID) | ✅ | ⚠️ Turned off until a bKash/Nagad number is entered in Admin → Settings. |
+| Email (Resend) | ✅ 14 templates | ❌ `RESEND_API_KEY` not set — no emails are sent. |
+| AI chat assistant | ✅ Claude + catalogue fallback | ⚠️ Catalogue mode live (English/Bangla/Banglish). `ANTHROPIC_API_KEY` not set. |
+| Incomplete orders tracker | ✅ | ✅ Lead capture, admin page, WhatsApp link and CSV checked live 2026-11-29. n8n webhook: no URL configured, not tested against a real endpoint. |
+| Daily maintenance cron | ✅ `/api/cron/maintenance` | ❌ No scheduler configured. |
+
+**Test data to remove before going live:** accounts `customer.test@sourcehub.test` and `admin.test@sourcehub.test`; coupon `WELCOME10`; an `admin_grant` access on Nova; test ZIPs on Nova and SEO Booster; 12 DEMO products and DEMO reviews.
+
+**Latency:** the Supabase project is in Sydney. A Singapore project would be faster for Bangladesh.
+
+## Security patch (2026-11-30) — static audit follow-up
+
+| # | Audit item | What changed | Verified by |
+| --- | --- | --- | --- |
+| 1 | R2 public access | Checked live: the audit's "public r2.dev access" is **not** the current state (disabled, no custom domain). Key policy centralised (`asset-policy.ts`); download route also rejects path traversal. Migration plan documented in `docs/DEPLOYMENT.md`. | `r2-private.test.ts` (7), live wrangler + HTTP checks |
+| 2 | `reviews_update_own` | Column grants (customers update only rating/title/body); policy re-checks ownership + active purchase; trigger rejects ownership/moderation/demo field changes; edits go back to moderation. | 6 DB tests, incl. "cannot move a review to an unpurchased product" |
+| 3 | Rate limiting fails open | Sensitive operations (login, register, password reset, checkout, download, license) use a local fallback at 50% of the limit when the DB limiter errors, throws or hangs (3 s timeout). Others still fail open. | `rate-limit.test.ts` (9) |
+| 4 | Payment edge cases | `mark_order_paid` now queues late payments (cancelled/refunded orders), second payments, amount and currency mismatches in `payment_reviews` and grants nothing. Duplicate callbacks stay idempotent. Refunds: remaining-amount check under row locks; partial refunds tracked. Admin queue in Admin → Payments + admin email. Customer result page explains "payment received — being reviewed". | 6 DB tests |
+| 5 | CSP | Enforced CSP + strict nonce-based report-only CSP, built from an audit of external resources. Report endpoint `/api/csp-report` (off unless `CSP_REPORTS=1`). | `csp.test.ts` (6), e2e (no enforced violations) |
+| 6 | Docs | Counts, R2 setup, env vars and deployment status corrected in all docs. | — |
+| 7 | Tests | All commands run; results in `TEST_REPORT.md`. | — |
+| 8 | Regression | 12 new e2e tests for the new modules; all pass. | `tests/e2e/features.spec.ts` |
+
+Also fixed during testing: `/api/assistant` returned 500 for an empty message list (now 400).
 
 ## Completed features
 
@@ -79,9 +94,9 @@
   4. access decision (purchase or membership, product eligibility, limits, expiry, suspension)
   5. picks the current or a specific version
   6. signs the URL first, then atomically consumes the download (row lock, audit log)
-  7. redirects to a signed URL valid for 5 minutes
+  7. redirects to a signed Worker URL (`/api/files/download?t=…`) valid for 5 minutes
 - Download history, remaining-download counts, admin revoke/restore/reset, file replacement with history kept, and version-specific downloads.
-- Uploads go directly to R2 via a presigned PUT, then the server checks extension, size, HEAD size match and magic bytes.
+- Admin uploads go through a signed, admin-only Worker URL into the private bucket; the server checks extension, size and magic bytes.
 
 ### Accounts and dashboards
 
@@ -94,72 +109,73 @@
 - **Admin dashboard (`/admin`):**
   - **Overview:** live statistics and charts for revenue, sales and new customers; top products; recent transactions; integration warnings.
   - **Catalogue:** products (create, edit, publish, archive, delete; versions and changelog; file uploads; gallery; pricing; membership eligibility; license and download limits; SEO), and categories (create, edit, delete, reorder, nest).
-  - **Sales:** orders (search and filters, detail, payment events, verify, manual confirm, refund, cancel, resend invoice, revoke/restore access, notes) and payments (history, provider status).
+  - **Sales:** orders (search and filters, detail, payment events, verify, manual confirm, refund, cancel, resend invoice, revoke/restore access, notes), payments (history, provider status, **payment review queue**) and incomplete orders.
   - **Customers:** search, detail, suspend/restore, roles (super admin only), grant/revoke product access, reset download counts, grant membership, download and support history.
   - **Memberships and coupons:** plans and members (extend, cancel, revoke, restore, history); coupons (percentage or fixed; product, category or membership scope; expiry, limits, minimum purchase, maximum discount, first order).
   - **Engagement:** reviews (approve, reject, delete, respond) and support (status, priority, staff replies emailed to the customer).
-  - **Content and settings:** homepage sections, FAQ, pages; settings for brand, contact, social, currency, tax, checkout, payment toggles, SEO, maintenance mode, footer, security and membership.
+  - **Content and settings:** homepage sections, FAQ, pages, video reviews; settings for brand, contact, social, currency, tax, checkout, payment toggles, manual bKash/Nagad, SEO, maintenance mode, footer, security, membership, offer bar, coupon popup, AI assistant and the incomplete orders tracker.
   - **Operations:** email logs with retry, newsletter CSV export, and audit logs.
+
+### Marketing and recovery (added 2026-11-29)
+
+- **Incomplete orders tracker:** checkout saves name/phone/email while the buyer types (server-priced cart, httpOnly session cookie). When no payment method is on, checkout shows a "call me back" form instead. Leads convert automatically when a matching order is paid. Admin → Incomplete orders: stats, Call / WhatsApp (pre-written Bangla message) / Email, status, notes, delete, CSV export, clean-up. Optional n8n/Make/Zapier webhook after N quiet minutes. Guide: `docs/INCOMPLETE_ORDERS.md`.
+- **Video reviews:** `/reviews` page with YouTube reviews/tutorials/setup guides; Admin → Video reviews.
+- **AI chat assistant:** "Ask AI" bubble; understands English, Bangla and Banglish; answers from the real catalogue, plans and FAQs. Uses Claude when `ANTHROPIC_API_KEY` is set.
+- **Conversion features:** offer bar with countdown, coupon popup, sale end dates, product view counter, "Single purchase vs Membership" comparison, mobile bottom navigation, WhatsApp button.
+- **Payment review queue:** Admin → Payments lists payments that were not applied automatically (see the security patch above).
 
 ### Platform
 
 - **Database:**
-  - 4 SQL migrations: 39 tables (the 4th sets table privileges explicitly, which newer Supabase projects require), 16 enums, 13 functions and triggers, RLS on every table
-  - seed data: 17 categories, 12 DEMO products, 3 plans, 5 DEMO reviews, 5 FAQs, homepage content, settings
-  - TypeScript types generated from the schema (`npm run db:types`)
-- **Email:** 11 React Email templates sent through Resend, with logging, 3 retry attempts and admin retry. Auth emails (verification and reset) are sent by Supabase Auth through Resend SMTP.
+  - 8 SQL migrations: **42 tables**, 17 enums, business functions and triggers, RLS on every table
+  - seed data: 17 categories, 12 DEMO products, 3 plans, DEMO reviews, FAQs, homepage content, settings
+  - TypeScript types generated from the migrations (`npm run db:types`)
+- **Email:** 14 React Email templates through Resend, with logging and retry. Auth emails go through Supabase Auth.
 - **Security:** see `docs/SECURITY_CHECKLIST.md`.
-- **Cloudflare:** `wrangler.jsonc` with production and preview environments, `open-next.config.ts`, deploy scripts, and a CI/CD workflow.
-- **Daily maintenance endpoint:** expires access, sends membership-expiring reminders, and auto-cancels unpaid orders.
+- **Cloudflare:** `wrangler.jsonc` (R2 binding `FILES`, production and preview), `open-next.config.ts`, deploy scripts, CI workflow; `npm run cf:build:win` for Windows.
+- **Daily maintenance endpoint:** expires access, membership reminders, auto-cancels unpaid orders after 48 h, sends quiet leads to the webhook.
 
 ## Incomplete or limited features (and why)
 
 | Item | Status | Reason / next step |
 | --- | --- | --- |
-| Direct Nagad API | Disabled (clearly labelled) | Needs merchant-issued RSA keys, IP whitelisting and sandbox access to build and test safely. Nagad and Rocket work through SSLCommerz today. |
-| Automatic recurring billing for memberships | Not implemented | Renewal is manual (a "Renew" button plus reminder emails). Charging cards automatically would need Stripe subscriptions; the BD gateways have no simple tokenised recurring API. |
-| Support ticket file attachments | Schema only | The `attachment_key` column exists, but there is no upload UI yet. Next step: reuse the presigned-upload flow with `ATTACHMENT_EXTENSIONS`. |
-| Bangla translation | Partial | The header, navigation and category names are translated. Page body copy is English; extend `src/lib/i18n.ts`. |
-| Image optimisation | Basic | Images use native lazy loading. `next/image` optimisation on Workers needs Cloudflare Images or a custom loader. |
-| Content-Security-Policy header | Not set | Other security headers are set. Add a CSP once third-party scripts are final. |
-| Account deletion | Request flow | Customers request deletion and an admin processes it, so legally required order records are kept. |
-| Cloudflare bundle and deploy | Not done from this machine | Windows symlink `EPERM` (needs Developer Mode or WSL). Use the CI workflow or a Linux/macOS shell. |
+| Production deploy of the security patch | Ready, not deployed | Apply migration 8 and deploy together (`npm run db:migrate` → `npm run cf:build:clean` + deploy). |
+| Direct Nagad API | Disabled (labelled) | Needs merchant RSA keys, IP whitelisting and sandbox access. Nagad and Rocket work through SSLCommerz or the manual method. |
+| Automatic recurring membership billing | Not implemented | Renewal is manual (button + reminder emails). |
+| Automatic refunds for queued payments | By design, manual | The admin refunds in the provider dashboard and closes the queue item. |
+| Support ticket attachments | Schema only | No upload UI yet. |
+| Bangla translation | Partial | Header, navigation, chat assistant, recovery messages; most page copy is English. |
+| Image optimisation | Basic | Native lazy loading; `next/image` on Workers needs Cloudflare Images or a custom loader. |
+| Account deletion | Request flow | Admin processes it; legally required order records are kept. |
 
-## Tests
+## Build status (2026-11-30)
 
-- **Passed:** typecheck, lint, Next.js build, 87/87 Vitest tests (63 unit, 24 database), 44/44 Playwright tests (desktop and mobile) run against the live Supabase project. Details are in `TEST_REPORT.md`.
-- **Failed:** none.
-- **Not run:**
-  - live payment sandbox round trips, R2, Resend and Supabase Auth email flows (all need credentials)
-  - logged-in browser journeys against a seeded Supabase project
-  - the OpenNext Workers bundle, which was blocked on Windows
+- `npm run build`: ✅
+- `npm run cf:build`: ✅ (now the clean build; works on Windows)
+- `npm run cf:build:win`: ✅ OpenNext build complete
 
-## Build status
+## Credentials still required
 
-- `next build`: ✅ succeeds (61 routes).
-- `opennextjs-cloudflare build`: ⚠️ stopped at the symlink step on Windows. Expected to succeed on Linux CI; not yet verified.
+| Service | Variables | Needed for | State |
+| --- | --- | --- | --- |
+| Payment gateways | `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`; `BKASH_APP_KEY`, `BKASH_APP_SECRET`, `BKASH_USERNAME`, `BKASH_PASSWORD`; `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Online payments | Missing |
+| Manual bKash/Nagad | Admin → Settings → Manual payment (your number) | Taking orders right now | Missing |
+| Resend | `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_NOTIFICATION_EMAIL` | All email, incl. payment-review alerts | Missing |
+| Cloudflare CI deploy | `CLOUDFLARE_API_TOKEN` (GitHub secret) | Deploys from GitHub Actions | Missing (local wrangler login works) |
+| Cron | `CRON_SECRET` (Worker secret) + a scheduler | Daily maintenance | Secret exists locally; scheduler missing |
+| Anthropic (optional) | `ANTHROPIC_API_KEY` | Claude answers in the chat | Missing (catalogue mode works) |
+| n8n (optional) | webhook URL in Admin → Settings | Automatic recovery messages | Missing |
+| Already set | Supabase URL/keys, `FILE_URL_SECRET`, R2 binding | — | Working — but the production values are exposed; rotated replacements are in `.env.production.pending` for the emergency release |
+| Owner-only revocations | GitHub token, Supabase personal access token, Cloudflare API tokens, R2 keys, account passwords | Closing the incident | Pending (see the rotation checklist) |
 
-## Required credentials
-
-| Service | Variables | Needed for |
-| --- | --- | --- |
-| Supabase | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Everything (catalogue, auth, orders) |
-| Cloudflare R2 | `CLOUDFLARE_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_BUCKET_NAME`, `R2_PUBLIC_ASSETS_URL` (`R2_ENDPOINT` optional) | Uploads and secure downloads |
-| Resend | `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_NOTIFICATION_EMAIL` | Transactional email |
-| SSLCommerz | `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `SSLCOMMERZ_SANDBOX` | BD cards and mobile banking |
-| bKash | `BKASH_APP_KEY`, `BKASH_APP_SECRET`, `BKASH_USERNAME`, `BKASH_PASSWORD`, `BKASH_SANDBOX` | bKash wallet |
-| Stripe | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | International cards |
-| Cron | `CRON_SECRET` | Daily maintenance endpoint |
-| Cloudflare deploy | `CLOUDFLARE_API_TOKEN` (CI) | Deploying the Worker |
-
-The reference folder's `credential.md.md` was **not** read or used, as instructed.
+The reference folder's `credential.md.md` was **not** read or used.
 
 ## Deployment status
 
-**Not deployed.** To go live:
+**Production deploy of this patch: not done (as instructed).** The live site runs the code from commit `715bd15`. To ship the patch:
 
-1. Set up Supabase (`docs/DATABASE_SETUP.md`).
-2. Set up R2 and secrets (`docs/DEPLOYMENT.md`).
-3. Set up the gateways (`docs/PAYMENT_SETUP.md`).
-4. Deploy from Linux/CI with `npm run deploy`.
-5. Complete the go-live checklist in `docs/SECURITY_CHECKLIST.md`.
+1. Review and commit the changes.
+2. Apply `supabase/migrations/20261130000008_security_hardening.sql` (`npm run db:migrate`), which also reloads the API schema cache.
+3. Deploy immediately afterwards (`npm run cf:build:win` + `opennextjs-cloudflare deploy`, or CI). Migration and code must go out together: with the migration but old code, a queued payment would still trigger a "payment confirmed" email (no access is granted either way); the new code needs the `payment_reviews` table.
+4. Run the e2e suite against the live URL: `E2E_BASE_URL=https://sourcehub.flixbangla.workers.dev npm run test:e2e`.
+5. Work through the go-live checklist in `docs/SECURITY_CHECKLIST.md`.

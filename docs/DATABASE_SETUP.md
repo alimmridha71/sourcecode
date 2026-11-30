@@ -26,6 +26,14 @@ npx supabase db push            # applies supabase/migrations/*
 2. `supabase/migrations/20261129000002_functions.sql` — business functions and triggers
 3. `supabase/migrations/20261129000003_rls.sql` — Row Level Security policies
 4. `supabase/migrations/20261129000004_grants.sql` — explicit table privileges for the API roles
+5. `supabase/migrations/20261129000005_marketing.sql` — sale end dates, product view counter
+6. `supabase/migrations/20261129000006_video_reviews.sql` — video reviews / tutorials
+7. `supabase/migrations/20261129000007_checkout_leads.sql` — incomplete orders tracker (checkout leads, auto-convert trigger)
+8. `supabase/migrations/20261130000008_security_hardening.sql` — review edit lockdown, payment review queue, payment/refund guards
+
+In total: 8 migrations, 42 tables, 17 enums, RLS enabled on every table.
+
+After applying migrations through the SQL editor, run `notify pgrst, 'reload schema';` so the REST API sees new tables at once (Option C does this automatically).
 
 **Option C — this repo's script (no database password needed):**
 

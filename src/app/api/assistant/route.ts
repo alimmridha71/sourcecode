@@ -12,7 +12,7 @@ const bodySchema = z.object({
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(1000) }))
     .min(1)
     .max(12)
-    .refine((m) => m[0].role === "user" && m[m.length - 1].role === "user", "Conversation must start and end with the user"),
+    .refine((m) => m.length > 0 && m[0].role === "user" && m[m.length - 1].role === "user", "Conversation must start and end with the user"),
 });
 
 function systemPrompt(brand: string) {

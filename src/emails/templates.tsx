@@ -50,7 +50,8 @@ export type EmailTemplate =
   | { template: "ticket_update"; data: { name: string; ticketNumber: string; subject: string; message: string; url: string } }
   | { template: "admin_order"; data: { orderNumber: string; total: string; customer: string; url: string } }
   | { template: "admin_verify_payment"; data: { orderNumber: string; total: string; customer: string; wallet: string; trxId: string; sender: string; url: string } }
-  | { template: "payment_rejected"; data: { name: string; orderNumber: string; reason: string; url: string } };
+  | { template: "payment_rejected"; data: { name: string; orderNumber: string; reason: string; url: string } }
+  | { template: "admin_payment_review"; data: { orderNumber: string; reason: string; provider: string; url: string } };
 
 export function renderTemplate(t: EmailTemplate, brandName: string): { subject: string; element: ReactNode } {
   switch (t.template) {
@@ -162,6 +163,19 @@ export function renderTemplate(t: EmailTemplate, brandName: string): { subject: 
             </Text>
             <Text style={p}>Check your {t.data.wallet} app for this TrxID and amount, then confirm or reject the order.</Text>
             <Cta href={t.data.url} label="Open order" />
+          </Layout>
+        ),
+      };
+    case "admin_payment_review":
+      return {
+        subject: `Payment needs review — ${t.data.orderNumber} (${t.data.reason})`,
+        element: (
+          <Layout brandName={brandName} preview="A payment needs your review" title="A payment needs your review">
+            <Text style={p}>
+              A {t.data.provider} payment for order {t.data.orderNumber} was not applied automatically: <b>{t.data.reason}</b>. No access was granted.
+            </Text>
+            <Text style={p}>Check it in your payment provider dashboard, then refund it or resolve it in the review queue.</Text>
+            <Cta href={t.data.url} label="Open review queue" />
           </Layout>
         ),
       };

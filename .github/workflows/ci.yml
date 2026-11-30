@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Production deploys are MANUAL only (Actions → CI → Run workflow) and need a typed confirmation.
+  # A push to main never deploys.
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type "deploy-production" to deploy the current main branch to production
+        required: true
 
 jobs:
   verify:
@@ -22,11 +29,11 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      # Produces the Cloudflare Workers bundle (.open-next). Symlinks work on Linux.
-      - run: npm run cf:build
+      # Builds the Cloudflare Workers bundle WITHOUT .env files and scans it for secrets (check only).
+      - run: npm run cf:build -- --allow-missing-public
 
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm == 'deploy-production'
     needs: verify
     runs-on: ubuntu-latest
     environment: production
@@ -37,7 +44,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # NEXT_PUBLIC_* values are inlined at build time, so they must be present here.
+      # NEXT_PUBLIC_* values are inlined at build time, so they must be present here (repository variables).
+      # Server secrets are Worker secrets (wrangler secret put), never build inputs.
       - run: npm run deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

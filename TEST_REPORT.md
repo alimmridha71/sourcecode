@@ -1,106 +1,105 @@
 # Test report
 
-**Date:** 2026-11-29 · **Environment:** Windows 11, Node 24.20, Next.js 16.4.6
+## Latest run — staging verification (2026-11-30, later the same day)
+
+Supersedes the numbers further below. Details: `STAGING_REPORT.md`.
+
+| Check | Result |
+| --- | --- |
+| `npm run typecheck` / `npm run lint` | ✅ / ✅ |
+| `npm test` | ✅ **168 / 168** (14 files: unit + DB incl. the migration upgrade/rollback test) |
+| `npm run build` | ✅ |
+| `npm run test:e2e` (local) | ✅ **68 / 68**, 0 skipped (strict CSP nonce test now passes) |
+| e2e against the deployed staging Worker | ✅ **68 / 68** |
+| `npm run test:staging` (payments, staging DB) | ✅ **8 / 8** |
+| `npm run test:staging:ui` (real R2 + admin features via UI) | ✅ **13 / 13** |
+| `npm run cf:build` | ❌ EPERM (Windows) · `npm run cf:build:clean` / `cf:build:staging` ✅ |
+| Payment gateway sandboxes | ⛔ not run — no sandbox credentials |
+
+---
+
+## Earlier run (2026-11-30, security patch)
+
+
+**Date:** 2026-11-30 · **Environment:** Windows 11, Node 24.20, Next.js 16.4.6 (Turbopack) · **Code:** security patch on top of commit `715bd15` (not yet committed or deployed when these ran)
+
+All results below are from actual runs on this date. Older reports (87 Vitest / 44 e2e) are out of date.
 
 | Check | Command | Result |
 | --- | --- | --- |
-| TypeScript (strict) | `npm run typecheck` | ✅ 0 errors |
-| ESLint | `npm run lint` | ✅ 0 errors, 0 warnings |
-| Unit + database tests | `npm test` | ✅ **87 / 87 passed** (6 files) |
-| End-to-end (Chromium desktop + Pixel 7 mobile) | `npm run test:e2e` | ✅ **44 / 44 passed** against the live Supabase project (36/36 in no-database mode) |
-| Next.js production build | `npm run build` | ✅ 61 routes compiled |
-| Cloudflare Workers bundle | `npm run cf:build` | ⚠️ Not completed on this Windows machine (see below) |
+| TypeScript (strict) | `npm run typecheck` | ✅ exit 0, 0 errors |
+| ESLint | `npm run lint` | ✅ exit 0, 0 errors, 0 warnings |
+| Unit + database tests | `npm test` | ✅ **155 / 155 passed** (13 files: 120 unit, 35 database) |
+| End-to-end (Chromium desktop + Pixel 7 mobile) | `npm run test:e2e` | ✅ **66 passed, 2 skipped, 0 failed** (34 tests × 2 devices = 68). Run against `next start` locally, using the live Supabase project from `.env.local` (read-only checks) |
+| Next.js production build | `npm run build` | ✅ exit 0, compiled successfully |
+| Cloudflare Workers bundle | `npm run cf:build` | ❌ exit 1: `EPERM: operation not permitted, symlink` (Windows without Developer Mode) — environment limitation, not a code error |
+| Cloudflare Workers bundle (Windows variant) | `npm run cf:build:win` | ✅ exit 0, "OpenNext build complete" |
 
-## Unit tests (`tests/unit`, 63 tests)
+The 2 skipped e2e runs are one `test.fixme` (desktop + mobile): **"Next.js scripts carry the CSP nonce"**. It documents a known limitation (see Content Security Policy below) and is intentionally not hidden.
 
-| Area | What is verified |
+The e2e run found two real bugs that were fixed before the final run:
+- `/api/assistant` returned **500** instead of 400 for an empty message list (validation crashed). Fixed.
+- The strict CSP nonce is not applied by Next.js (see below). Kept report-only; tracked by the fixme test.
+
+## Unit tests (`tests/unit`, 120 tests in 12 files)
+
+| File | Tests | What is verified |
+| --- | --- | --- |
+| `pricing.test.ts` | 11 | Subtotals; membership discount before coupon; percentage/fixed/capped coupons; product scope; tax; USD conversion; quantity clamping; invalid prices |
+| `coupons.test.ts` | 13 | Every rejection reason and category/product/membership scopes |
+| `entitlements.test.ts` | 13 | Download access decisions: purchase, limits, revoked/expired, membership eligibility and limits, suspension, archived products |
+| `payments.test.ts` | 10 | Provider verification match (reference, currency, under/overpayment, float tolerance); Stripe webhook signature (valid, tampered, wrong secret, missing header) |
+| `manual-payment.test.ts` | 7 | bKash/Nagad manual payment: number and TrxID normalisation, method availability, personal vs merchant |
+| `validation.test.ts` | 16 | Checkout schema ignores client prices; password rules; `javascript:` URLs; upload extension/size/magic bytes; filename sanitising; licenses; open redirects; constant-time compare |
+| `signed-token.test.ts` | 4 | HMAC download/upload tokens: round trip, tampering, wrong secret, expiry |
+| **`r2-private.test.ts`** (new) | 7 | Private bucket rules with a mocked bucket: only `images/` is public; `products/` keys (also via `..` and encoded traversal) are refused by the image route without touching the bucket; downloads need a valid unexpired token; a token can't read `images/` or escape `products/`; files are served as `attachment` with `no-store` |
+| **`rate-limit.test.ts`** (new) | 9 | **Failure simulation:** DB limiter returning an error, throwing, and hanging (3 s timeout). Login, registration, password reset, checkout, download and license activation do **not** fail open (local fallback at 50% of the normal limit); different customers keep separate allowances; non-sensitive operations fail open; window reset; per-call overrides |
+| **`csp.test.ts`** (new) | 6 | Enforced policy (object-src none, frame-ancestors, base-uri, connect-src self); YouTube frames and payment/auth `form-action` hosts allowed; strict report-only policy uses nonce + `strict-dynamic`; dev-only relaxations; nonce randomness |
+| `leads.test.ts` | 6 | Incomplete orders: phone normalisation, WhatsApp links, templates, stats in Bangladesh time, CSV formula-injection safety, webhook URL allow-list |
+| `assistant.test.ts` | 18 | Chat assistant: English/Bangla/Banglish, language switching ("bangla dao"), price questions, never invents products; YouTube link parsing |
+
+## Database tests (`tests/db/rls.test.ts`, 35 tests)
+
+These run **all 8 real migrations and the seed** inside PGlite (Postgres compiled to WASM) with a stand-in for Supabase's `auth` schema and roles. Earlier coverage (signup roles, privilege escalation, catalogue RLS, orders, downloads, memberships, support, rate-limit function, lead conversion) is unchanged. New in this patch:
+
+- **Reviews (audit item 2)**
+  - customers can't write `status` / `is_demo` on insert (permission denied); reviews start as `pending`; no reviews in someone else's name
+  - a verified customer can edit rating/title/body, and the edit goes back to moderation
+  - **a verified customer cannot move their review to a product they never bought**, nor change `user_id`, `status`, `is_demo` or `admin_response`
+  - the trigger still blocks locked fields even if a future grant mistake allowed them
+  - purchase ownership is re-checked on every edit: after a refund the edit affects 0 rows
+- **Payments (audit item 4)**
+  - under-payment, over-payment and currency mismatch → `needs_review`, order stays pending, no entitlements, queued (duplicates counted, not duplicated)
+  - **late payment for a cancelled order** → no access, queued once even if the callback repeats 3 times
+  - duplicate callback for the same payment → `already_paid`; a **second, different payment** for a paid order → queued as `duplicate_payment`, one invoice only
+  - the review queue is admin-only; the unchecked inner function can't be called even by `service_role`
+- **Refunds (audit item 4)**
+  - partial refunds add up; a refund larger than what remains is rejected (`refund_exceeds_remaining`); zero and sub-cent amounts are rejected; a fully refunded order can't be refunded again; a payment arriving for a refunded order is queued and access stays revoked
+
+Concurrency note: PGlite runs a single connection, so true parallel refunds can't be simulated there. The functions take `SELECT … FOR UPDATE` row locks on the order and payment, which serialises concurrent requests in Postgres; the remaining-amount check runs under that lock.
+
+## End-to-end tests (34 tests × desktop + mobile)
+
+`tests/e2e/storefront.spec.ts` (22 tests): storefront rendering, catalogue/search/filters, structured data, cart with server prices, checkout never offers unconfigured gateways (now also accepts the "call me back" lead form), access control, CSRF on downloads, unsigned Stripe webhook → 400, cron without secret → 401, license API validation, forged `?status=paid` never shows success, no horizontal overflow, 404, security headers, robots.txt.
+
+`tests/e2e/features.spec.ts` (12 tests, new — regression for the new modules):
+
+| Feature | Checked |
 | --- | --- |
-| Pricing (`pricing.test.ts`) | Subtotals; membership discount before coupon; percentage, fixed and capped coupons; product-scoped coupons; tax; USD conversion where the parts add up exactly; quantity clamping; invalid prices rejected; no membership discount on membership purchases |
-| Coupons (`coupons.test.ts`) | Every rejection reason (inactive, not started, expired, usage limit, per-user limit, login required, first order only, minimum purchase, not applicable) and category/product scopes |
-| Entitlements (`entitlements.test.ts`) | Unauthorized download rejected; purchaser allowed; download limits; revoked or expired purchase; membership download; expired or revoked membership rejected; lifetime membership; non-eligible products; per-plan product lists; daily and total membership limits; suspended accounts; archived products |
-| Payments (`payments.test.ts`) | Provider verification match: reference, currency, under- and overpayment, float tolerance. **Stripe webhook signature**: valid, tampered, wrong secret, missing header |
-| Validation & security helpers (`validation.test.ts`) | Checkout schema ignores client prices and status; register password rules; product schema blocks `javascript:` URLs and sale > regular; upload extension/size rules; filename sanitising (path traversal); magic-byte sniffing; license activation limits; domain normalisation; open-redirect protection; constant-time compare |
+| CSP | Enforced + report-only headers present; fresh nonce per request; enforced policy causes **no** console violations on `/products` and `/reviews`; report endpoint returns 204 |
+| Chat assistant | Cross-site POST → 403; malformed → 400; Banglish question answered in Bangla with real product links; "bangla dao" switches language; Ask AI bubble opens the chat window |
+| Checkout lead capture | Cross-site POST → 403; an empty cart never creates a lead |
+| Incomplete orders dashboard, n8n webhook settings, payments queue, video management | `/admin/incomplete-orders`, `/admin/videos`, `/admin/payments` redirect anonymous users to login; the CSV export never returns data without an admin session |
+| Video reviews | `/reviews` renders |
+| Promo popup / offer bar | Popup can be closed and doesn't reappear immediately |
+| Mobile bottom navigation | Visible on mobile, hidden on desktop |
+| WhatsApp recovery button | Links to `wa.me` and sits above the Ask AI button |
 
-## Database tests (`tests/db/rls.test.ts`, 24 tests)
+## Not covered by automated tests (needs real credentials or a staging deploy)
 
-These run the **real migrations and seed** inside PGlite (Postgres 17 compiled to WASM) with a minimal stand-in for Supabase's `auth` schema and roles.
-
-- **Signup:** creates a profile with the customer role, and ignores a `role: super_admin` value in user metadata.
-- **Privilege escalation is blocked:**
-  - a customer cannot change their own role or insert a role row
-  - a plain admin cannot change roles
-  - a super admin can change other users' roles, but not their own
-  - column grants stop customers from editing `status` or `email`
-  - suspended admins lose `is_admin()`
-- **Catalogue RLS:**
-  - anon sees published products but not drafts
-  - `product_files` and `coupons` are denied to anon and return no rows to customers, while admins can read them
-  - customers cannot write to the catalogue
-- **Orders:**
-  - customers cannot insert orders or entitlements
-  - `mark_order_paid` and `consume_download` are not callable by browser roles
-  - amount and currency mismatches are rejected
-  - a successful payment grants the entitlement, license and invoice and increments sales
-  - **calling it again returns `already_paid`**, and a **duplicate purchase does not create a duplicate entitlement**
-  - customers see only their own orders, entitlements and licenses
-  - guest orders are claimed only after email confirmation
-  - a full refund revokes entitlements, and refunding more than the total is rejected
-  - coupon redemptions are counted once per order
-- **Downloads:**
-  - purchase download limits are enforced atomically
-  - another user's entitlement cannot be used
-  - membership daily limits and expiry are enforced
-  - renewing the same plan extends it; lifetime memberships have no expiry
-- **Reviews and support:**
-  - only verified purchasers can review, and reviews are always created as pending
-  - customers cannot post as staff or read other users' tickets
-- **Rate limiting:** the fixed window allows exactly N requests.
-
-## End-to-end tests (`tests/e2e/storefront.spec.ts`, 22 scenarios × 2 viewports)
-
-The suite adapts to whichever mode it finds. With Supabase configured, it also checks:
-
-- live catalogue data, search and price filters
-- product structured data
-- guest add-to-cart with server-side prices
-- that checkout never offers an unconfigured gateway
-
-Connecting the live project also exposed a real problem that the in-memory tests had hidden. Newer Supabase projects don't automatically grant table access to the API roles, so every query was refused.
-
-- **Fix:** migration `20261129000004_grants.sql` now grants access explicitly, then removes the operations the browser must never perform.
-- **Test change:** the PGlite harness no longer grants access automatically, so the database tests now prove the migrations work on their own.
-
-These ran against `next start` **without** Supabase credentials, so they check the explicit "setup required" mode.
-
-- **Pages:** the homepage, catalogue (empty state, no fake products), empty cart and 404 page render, with no horizontal overflow on 5 key pages at desktop or mobile width.
-- **Responses:** security headers are present, `X-Powered-By` is absent, and `robots.txt` blocks `/admin` and `/account`.
-- **Access control:** `/account/*` and `/admin/*` redirect to login, and the login form shows a clear "not available" error instead of crashing.
-- **API hardening:**
-  - a download without a session redirects to login
-  - a **cross-origin download POST returns 403 (CSRF)**
-  - an **unsigned Stripe webhook returns 400**
-  - the cron endpoint without the secret returns 401
-  - the license API rejects invalid input
-  - **a forged `?status=paid` result URL never shows "Payment verified"**
-  - a bKash callback without an id fails safely
-
-The tests caught and led to fixes for four problems:
-
-- the cron route returned 500 instead of 401
-- `/cart` crashed when the database was not configured
-- the mobile account and sign-up icon links had no accessible name
-- the unconfigured-auth redirect was missing its `next` parameter
-
-## Not covered by automated tests (needs real credentials)
-
-- **Gateway round trips:** live SSLCommerz, bKash and Stripe sandbox flows (initiate → pay → callback → verify) need sandbox credentials. The verification logic, idempotency and DB effects are covered above; the HTTP calls to the providers are not.
-- **R2:** presigned upload and download against a real bucket.
-- **Resend:** email delivery.
-- **Supabase Auth flows:** real email verification, password reset and Google OAuth.
-- **Full browser journeys against a seeded Supabase project:** buy → download → review, and the admin CRUD screens. Run `npm run test:e2e` with `E2E_BASE_URL` pointing at a staging deployment, and extend the spec with logged-in journeys.
-
-## Cloudflare bundle on Windows
-
-`opennextjs-cloudflare build` completed the Next.js build and started bundling. It then stopped with `EPERM: operation not permitted, symlink`, because Windows needs Developer Mode or an elevated shell to create symlinks. This is an environment limitation, not a code error.
-
-The included GitHub Actions workflow runs `npm run cf:build` on Ubuntu. You can also enable Developer Mode, or build in WSL.
+- Live gateway round trips (SSLCommerz, bKash, Stripe sandbox): no gateway credentials are configured.
+- Resend email delivery: `RESEND_API_KEY` not configured.
+- Claude-powered assistant answers: `ANTHROPIC_API_KEY` not configured (catalogue mode is tested).
+- n8n webhook delivery to a real endpoint (the "Send test lead" button exists; URL validation and payload are unit-tested).
+- Logged-in admin journeys (approving reviews, resolving the payment review queue) in a browser.
+- The security patch running on Cloudflare Workers: it has **not been deployed** (as instructed), and migration `20261130000008` is **not applied** to the live database.

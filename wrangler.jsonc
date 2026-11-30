@@ -11,6 +11,9 @@
   "observability": { "enabled": true },
   // Private R2 bucket for product files (and product images under images/).
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "sourcecode" }],
+  // Cloudflare rate limiter (shared across Worker instances). Used for login/register/reset/checkout/
+  // download/license when the database rate limiter is unavailable. 10 requests per minute per key.
+  "ratelimits": [{ "name": "EDGE_LIMITER", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } }],
   // Non-secret configuration. Secrets are set with `wrangler secret put <NAME>`.
   "vars": {
     "NEXT_PUBLIC_APP_URL": "https://sourcehub.flixbangla.workers.dev",
@@ -18,6 +21,21 @@
     "BKASH_SANDBOX": "true"
   },
   "env": {
+    // STAGING: separate Worker, separate private bucket, separate Supabase project (secrets set with --env staging).
+    // Never point staging at production data or keys. Build with: node scripts/cf-build-clean.mjs --env staging
+    "staging": {
+      "name": "sourcehub-staging",
+      // remote: true → local "wrangler dev --env staging" uses the REAL staging bucket (deploys ignore it).
+      "r2_buckets": [{ "binding": "FILES", "bucket_name": "sourcecode-staging", "remote": true }],
+      "ratelimits": [{ "name": "EDGE_LIMITER", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } }],
+      "vars": {
+        "NEXT_PUBLIC_APP_URL": "https://sourcehub-staging.flixbangla.workers.dev",
+        "SSLCOMMERZ_SANDBOX": "true",
+        "BKASH_SANDBOX": "true"
+      }
+      // Staging custom domain (needs a domain on this Cloudflare account), e.g.
+      // "routes": [{ "pattern": "staging.example.com", "custom_domain": true }]
+    },
     "preview": {
       "name": "sourcehub-preview",
       "vars": {

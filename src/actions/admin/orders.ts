@@ -41,7 +41,7 @@ export const manualMarkPaidAction = adminAction(async (admin, fd) => {
     .select("id")
     .single();
   if (error || !pay) return { error: "Could not record payment." };
-  const { error: rpcErr } = await db.rpc("mark_order_paid", {
+  const { data: paidRes, error: rpcErr } = await db.rpc("mark_order_paid", {
     p_order_id: o.id,
     p_payment_id: pay.id,
     p_txn_id: reference || `manual-${pay.id.slice(0, 8)}`,
@@ -51,6 +51,7 @@ export const manualMarkPaidAction = adminAction(async (admin, fd) => {
     p_actor: admin.id,
   });
   if (rpcErr) return { error: rpcErr.message };
+  if ((paidRes as { status?: string } | null)?.status === "needs_review") return { error: `Not granted — sent to the payment review queue (${(paidRes as { reason?: string }).reason}).` };
   await audit(admin.id, "order.manual_payment_confirmed", "order", o.id, { reason, reference });
   await notifyOrderPaid(o.id);
   revalidatePath(`/admin/orders/${o.id}`);
@@ -146,7 +147,7 @@ export const confirmManualPaymentAction = adminAction(async (admin, fd) => {
   if (!p || !p.provider.endsWith("_manual")) return { error: "Not a manual payment." };
   if (p.status !== "pending") return { error: `This payment is already ${p.status}.` };
   if (!p.orders || !["pending", "failed"].includes(p.orders.status)) return { error: "This order can no longer be confirmed." };
-  const { error } = await db.rpc("mark_order_paid", {
+  const { data: paidRes, error } = await db.rpc("mark_order_paid", {
     p_order_id: p.order_id,
     p_payment_id: p.id,
     p_txn_id: p.provider_txn_id ?? "",
@@ -156,6 +157,7 @@ export const confirmManualPaymentAction = adminAction(async (admin, fd) => {
     p_actor: admin.id,
   });
   if (error) return { error: error.message };
+  if ((paidRes as { status?: string } | null)?.status === "needs_review") return { error: `Not granted — sent to the payment review queue (${(paidRes as { reason?: string }).reason}).` };
   await audit(admin.id, "payment.manual_wallet_confirmed", "order", p.order_id, { provider: p.provider, trx: p.provider_txn_id, amount: p.amount });
   await notifyOrderPaid(p.order_id);
   revalidatePath(`/admin/orders/${p.order_id}`);
@@ -179,4 +181,18 @@ export const rejectManualPaymentAction = adminAction(async (admin, fd) => {
   }
   revalidatePath(`/admin/orders/${p.order_id}`);
   return { ok: true, message: "Payment rejected and the customer was notified." };
+});
+
+/** Closes an item in the payment review queue (after refunding it or handling it in the provider dashboard). */
+export const resolvePaymentReviewAction = adminAction(async (admin, fd) => {
+  const id = uuid(fd, "id");
+  const status = str(fd, "status") === "dismissed" ? "dismissed" : "resolved";
+  const note = str(fd, "note").slice(0, 2000);
+  if (note.length < 5) return { error: "Write what you did (e.g. refunded in bKash, TrxID …)." };
+  const db = createAdminClient();
+  const { error } = await db.from("payment_reviews").update({ status, resolution_note: note, resolved_by: admin.id, resolved_at: new Date().toISOString() }).eq("id", id).eq("status", "open");
+  if (error) return { error: error.message };
+  await audit(admin.id, `payment_review.${status}`, "payment_review", id, { note });
+  revalidatePath("/admin/payments");
+  return { ok: true, message: "Closed." };
 });

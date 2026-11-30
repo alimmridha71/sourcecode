@@ -69,7 +69,7 @@ async function markEvent(id: string | null, fields: { processed: boolean; error?
   await createAdminClient().from("payment_events").update({ ...fields, processed_at: new Date().toISOString() }).eq("id", id);
 }
 
-export type FinalizeOutcome = { status: "paid" | "already_paid" | "failed" | "pending" | "rejected"; orderNumber: string | null; reason?: string };
+export type FinalizeOutcome = { status: "paid" | "already_paid" | "failed" | "pending" | "rejected" | "needs_review"; orderNumber: string | null; reason?: string };
 
 /**
  * Applies a provider-VERIFIED payment result. Matches amount, currency and our
@@ -90,7 +90,10 @@ export async function finalizePayment(provider: string, verified: VerifiedPaymen
     return { status: "rejected", orderNumber: null, reason: "unknown_payment" };
   }
   const order = payment.orders;
-  if (order.status === "paid") {
+  // Same payment reported again (duplicate callback / webhook retry): nothing to do.
+  // A DIFFERENT successful payment for an already paid order continues below, and
+  // mark_order_paid() puts it in the review queue as duplicate_payment.
+  if (order.status === "paid" && (payment.status === "succeeded" || verified.status !== "succeeded")) {
     await markEvent(event.id, { processed: true, order_id: order.id });
     return { status: "already_paid", orderNumber: order.order_number };
   }
@@ -119,6 +122,11 @@ export async function finalizePayment(provider: string, verified: VerifiedPaymen
     await db.from("payments").update({ failure_reason: `verification mismatch: ${reason}`, raw_verify: verified.raw as Json }).eq("id", payment.id);
     await markEvent(event.id, { processed: true, order_id: order.id, error: reason });
     await db.from("audit_logs").insert({ action: "payment.verification_mismatch", entity_type: "order", entity_id: order.id, metadata: { reason, provider } });
+    // A provider confirmed money for this payment but it doesn't match: a human must look at it.
+    if (verified.status === "succeeded" && reason !== "reference_mismatch") {
+      await db.rpc("queue_payment_review", { p_order_id: order.id, p_payment_id: payment.id, p_provider: provider, p_reason: reason, p_amount: verified.amount, p_currency: verified.currency, p_txn_id: verified.txnId ?? "", p_raw: verified.raw as Json });
+      await notifyPaymentReview(order.order_number, reason, provider);
+    }
     return { status: "rejected", orderNumber: order.order_number, reason };
   }
 
@@ -136,9 +144,25 @@ export async function finalizePayment(provider: string, verified: VerifiedPaymen
   }
   await markEvent(event.id, { processed: true, order_id: order.id });
 
-  const status = (result as { status?: string } | null)?.status === "already_paid" ? "already_paid" : "paid";
+  const r = result as { status?: string; reason?: string } | null;
+  if (r?.status === "needs_review") {
+    // Late payment for a cancelled/refunded order, duplicate payment, mismatch: no access, admin decides.
+    await notifyPaymentReview(order.order_number, r.reason ?? "unknown", provider);
+    return { status: "needs_review", orderNumber: order.order_number, reason: r.reason };
+  }
+  const status = r?.status === "already_paid" ? "already_paid" : "paid";
   if (status === "paid") await notifyOrderPaid(order.id);
   return { status, orderNumber: order.order_number };
+}
+
+/** Tells the admin that a payment is waiting in Admin → Payments → Review queue. */
+export async function notifyPaymentReview(orderNumber: string, reason: string, provider: string) {
+  const to = process.env.ADMIN_NOTIFICATION_EMAIL;
+  if (!to) return;
+  await safeSend(to, {
+    template: "admin_payment_review",
+    data: { orderNumber, reason: reason.replace(/_/g, " "), provider, url: `${appUrl()}/admin/payments` },
+  });
 }
 
 /** Sends customer + admin notifications for a freshly paid order. */

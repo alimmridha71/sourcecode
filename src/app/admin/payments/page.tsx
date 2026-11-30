@@ -4,6 +4,7 @@ import { providers } from "@/lib/payments/registry";
 import { getSettings } from "@/lib/data/settings";
 import { Badge, Card, PageHeader, Pagination, StatusBadge, Table } from "@/components/ui/misc";
 import { formatDate, formatMoney, type Currency } from "@/lib/utils";
+import { PaymentReviewQueue } from "@/components/admin/payment-review-queue";
 
 export const dynamic = "force-dynamic";
 const PER = 40;
@@ -19,6 +20,7 @@ export default async function AdminPayments({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-6">
       <PageHeader title="Payments" description="Every payment attempt and its provider verification." />
+      <PaymentReviewQueue />
       <Card className="p-5">
         <h2 className="mb-3 font-semibold">Payment providers</h2>
         <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">

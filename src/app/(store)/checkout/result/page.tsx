@@ -30,6 +30,8 @@ export default async function ResultPage({ searchParams }: { searchParams: Promi
   const view =
     status === "paid"
       ? { Icon: CheckCircle2, tone: "text-success", title: "Payment verified — thank you!", text: "Your order is complete and your downloads are ready." }
+      : hint === "needs_review" && order
+        ? { Icon: Clock, tone: "text-warning", title: "Payment received — being reviewed", text: "Your payment arrived but could not be applied automatically (for example, the order had expired). Our team will check it and contact you — you'll either get your order or a full refund. You don't need to pay again." }
       : status === "pending" && order?.payment_method.endsWith("_manual")
         ? { Icon: Clock, tone: "text-warning", title: "Payment details received", text: "Thank you! We're checking your Transaction ID in our account. As soon as it's verified, your order is confirmed and the downloads appear in your account (you'll also get an email). This usually takes a few hours." }
         : status === "pending"
@@ -62,7 +64,7 @@ export default async function ResultPage({ searchParams }: { searchParams: Promi
                 Create an account with your order email to download
               </Link>
             )
-          ) : status === "pending" ? (
+          ) : status === "pending" || hint === "needs_review" ? (
             <Link href={`/checkout/result?order=${order?.order_number ?? ""}`} className={buttonVariants()}>
               Refresh status
             </Link>

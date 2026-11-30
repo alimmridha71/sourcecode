@@ -141,11 +141,59 @@ describe("orders & payments", () => {
     });
   });
 
-  it("rejects amount and currency mismatches", async () => {
+  it("amount and currency mismatches go to the admin review queue and grant nothing", async () => {
     const { orderId, paymentId } = await createPaidableOrder(alice, "alice@example.com");
-    await expect(db.query("select public.mark_order_paid($1, $2, 'T', 100, 'BDT')", [orderId, paymentId])).rejects.toThrow(/amount_mismatch/);
-    await expect(db.query("select public.mark_order_paid($1, $2, 'T', 4500, 'USD')", [orderId, paymentId])).rejects.toThrow(/currency_mismatch/);
+    const under = await one<{ r: { status: string; reason: string } }>("select public.mark_order_paid($1, $2, 'T', 100, 'BDT') as r", [orderId, paymentId]);
+    expect(under.r).toMatchObject({ status: "needs_review", reason: "amount_mismatch" });
+    const over = await one<{ r: { status: string; reason: string } }>("select public.mark_order_paid($1, $2, 'T', 9000, 'BDT') as r", [orderId, paymentId]);
+    expect(over.r).toMatchObject({ status: "needs_review", reason: "amount_mismatch" });
+    const cur = await one<{ r: { status: string; reason: string } }>("select public.mark_order_paid($1, $2, 'T', 4500, 'USD') as r", [orderId, paymentId]);
+    expect(cur.r).toMatchObject({ status: "needs_review", reason: "currency_mismatch" });
     expect((await one<{ status: string }>("select status from public.orders where id = $1", [orderId])).status).toBe("pending");
+    expect((await db.query("select id from public.entitlements where order_id = $1", [orderId])).rows).toHaveLength(0);
+    const q = await db.query<{ reason: string; seen_count: number }>("select reason, seen_count from public.payment_reviews where order_id = $1 order by reason", [orderId]);
+    expect(q.rows).toEqual([{ reason: "amount_mismatch", seen_count: 2 }, { reason: "currency_mismatch", seen_count: 1 }]);
+  });
+
+  it("a late payment for a cancelled order grants no access and is queued once, even if the callback repeats", async () => {
+    const p = (await one<{ id: string }>("select id from public.products where slug = 'demo-agency-html-template'")).id;
+    const late = await createUser(db, "late@example.com");
+    const { orderId, paymentId } = await createPaidableOrder(late, "late@example.com", 1200, "BDT", p);
+    await db.query("update public.orders set status = 'cancelled', cancelled_at = now() where id = $1", [orderId]);
+    for (let i = 0; i < 3; i++) {
+      const r = await one<{ r: { status: string; reason: string } }>("select public.mark_order_paid($1, $2, 'LATE1', 1200, 'BDT') as r", [orderId, paymentId]);
+      expect(r.r).toMatchObject({ status: "needs_review", reason: "late_payment_cancelled_order" });
+    }
+    expect((await one<{ status: string }>("select status from public.orders where id = $1", [orderId])).status).toBe("cancelled");
+    expect((await db.query("select id from public.entitlements where order_id = $1", [orderId])).rows).toHaveLength(0);
+    const q = await one<{ n: number; seen: number }>("select count(*)::int n, max(seen_count) seen from public.payment_reviews where payment_id = $1", [paymentId]);
+    expect(q).toEqual({ n: 1, seen: 3 });
+    expect((await one<{ failure_reason: string }>("select failure_reason from public.payments where id = $1", [paymentId])).failure_reason).toContain("late_payment_cancelled_order");
+  });
+
+  it("a second, different payment for an already paid order is queued as a duplicate payment", async () => {
+    const p = (await one<{ id: string }>("select id from public.products where slug = 'demo-agency-html-template'")).id;
+    const dupUser = await createUser(db, "dup@example.com");
+    const { orderId, paymentId } = await createPaidableOrder(dupUser, "dup@example.com", 1300, "BDT", p);
+    await db.query("select public.mark_order_paid($1, $2, 'D1', 1300, 'BDT')", [orderId, paymentId]);
+    const again = await one<{ r: { status: string } }>("select public.mark_order_paid($1, $2, 'D1', 1300, 'BDT') as r", [orderId, paymentId]);
+    expect(again.r.status).toBe("already_paid");
+    const second = await one<{ id: string }>("insert into public.payments (order_id, provider, amount, currency, status) values ($1, 'bkash', 1300, 'BDT', 'pending') returning id", [orderId]);
+    const dup = await one<{ r: { status: string; reason: string } }>("select public.mark_order_paid($1, $2, 'D2', 1300, 'BDT') as r", [orderId, second.id]);
+    expect(dup.r).toMatchObject({ status: "needs_review", reason: "duplicate_payment" });
+    expect((await db.query("select id from public.invoices where order_id = $1", [orderId])).rows).toHaveLength(1);
+  });
+
+  it("the review queue is admin-only and the unchecked inner function is not callable directly", async () => {
+    await asUser(db, alice, async () => {
+      expect((await db.query("select id from public.payment_reviews")).rows).toHaveLength(0);
+      await expect(db.query("insert into public.payment_reviews (reason) values ('x_y')")).rejects.toThrow(/permission denied/);
+    });
+    const priv = await one<{ ok: boolean }>("select has_function_privilege('service_role', 'public.mark_order_paid_unchecked(uuid, uuid, text, numeric, text, jsonb, uuid)', 'execute') as ok");
+    expect(priv.ok).toBe(false);
+    await asUser(db, admin, async () => {
+      expect((await db.query("select id from public.payment_reviews")).rows.length).toBeGreaterThan(0);
+    });
   });
 
   it("marks paid, grants entitlement + license + invoice, and is idempotent", async () => {
@@ -196,9 +244,32 @@ describe("orders & payments", () => {
     const p = (await one<{ id: string }>("select id from public.products where slug = 'demo-restro-pos'")).id;
     const { orderId, paymentId } = await createPaidableOrder(bob, "bob@example.com", 2800, "BDT", p);
     await db.query("select public.mark_order_paid($1, $2, 'R1', 2800, 'BDT')", [orderId, paymentId]);
-    await expect(db.query("select public.mark_order_refunded($1, 5000, $2)", [orderId, admin])).rejects.toThrow(/refund_exceeds_total/);
+    await expect(db.query("select public.mark_order_refunded($1, 5000, $2)", [orderId, admin])).rejects.toThrow(/refund_exceeds_remaining/);
     const r = await one<{ r: { status: string } }>("select public.mark_order_refunded($1, 2800, $2, 'test') as r", [orderId, admin]);
     expect(r.r.status).toBe("refunded");
+    expect((await one<{ status: string }>("select status from public.entitlements where order_id = $1", [orderId])).status).toBe("revoked");
+  });
+
+  it("partial refunds add up and can never exceed the order total", async () => {
+    const p = (await one<{ id: string }>("select id from public.products where slug = 'demo-agency-html-template'")).id;
+    const { orderId, paymentId } = await createPaidableOrder(bob, "bob@example.com", 1000, "BDT", p);
+    await db.query("select public.mark_order_paid($1, $2, 'P1', 1000, 'BDT')", [orderId, paymentId]);
+    const a = await one<{ r: { status: string; remaining: number } }>("select public.mark_order_refunded($1, 400, $2, 'partial') as r", [orderId, admin]);
+    expect(a.r.status).toBe("partially_refunded");
+    expect(Number(a.r.remaining)).toBe(600);
+    expect((await one<{ status: string }>("select status from public.entitlements where order_id = $1", [orderId])).status).toBe("active");
+    // A second refund request for more than what is left (e.g. two admins clicking at once) is rejected.
+    await expect(db.query("select public.mark_order_refunded($1, 700, $2)", [orderId, admin])).rejects.toThrow(/refund_exceeds_remaining/);
+    await expect(db.query("select public.mark_order_refunded($1, 0, $2)", [orderId, admin])).rejects.toThrow(/invalid_amount/);
+    await expect(db.query("select public.mark_order_refunded($1, 0.001, $2)", [orderId, admin])).rejects.toThrow(/invalid_amount/);
+    const b = await one<{ r: { status: string } }>("select public.mark_order_refunded($1, 600, $2, 'rest') as r", [orderId, admin]);
+    expect(b.r.status).toBe("refunded");
+    await expect(db.query("select public.mark_order_refunded($1, 1, $2)", [orderId, admin])).rejects.toThrow(/order_not_refundable/);
+    expect(Number((await one<{ refunded_amount: string }>("select refunded_amount from public.payments where id = $1", [paymentId])).refunded_amount)).toBe(1000);
+    // A payment arriving for a refunded order is queued, not re-granted.
+    const late = await one<{ id: string }>("insert into public.payments (order_id, provider, amount, currency, status) values ($1, 'bkash', 1000, 'BDT', 'pending') returning id", [orderId]);
+    const r = await one<{ r: { reason: string } }>("select public.mark_order_paid($1, $2, 'P2', 1000, 'BDT') as r", [orderId, late.id]);
+    expect(r.r.reason).toBe("payment_on_refunded_order");
     expect((await one<{ status: string }>("select status from public.entitlements where order_id = $1", [orderId])).status).toBe("revoked");
   });
 
@@ -257,12 +328,71 @@ describe("reviews & support", () => {
       await expect(db.query("insert into public.reviews (product_id, user_id, reviewer_name, rating, body) values ($1, $2, 'Bob', 5, 'great stuff')", [productId, bob])).rejects.toThrow();
     });
     await asUser(db, alice, async () => {
-      const r = await db.query<{ status: string }>(
-        "insert into public.reviews (product_id, user_id, reviewer_name, rating, body, status, is_demo) values ($1, $2, 'Alice', 5, 'great stuff', 'approved', true) returning status",
+      // Moderation and demo columns cannot even be written by customers.
+      await expect(
+        db.query("insert into public.reviews (product_id, user_id, reviewer_name, rating, body, status, is_demo) values ($1, $2, 'Alice', 5, 'great stuff', 'approved', true)", [productId, alice]),
+      ).rejects.toThrow(/permission denied/);
+      const r = await db.query<{ status: string; reviewer_name: string }>(
+        "insert into public.reviews (product_id, user_id, reviewer_name, rating, body) values ($1, $2, 'SourceHub Official', 5, 'great stuff') returning status, reviewer_name",
         [productId, alice],
       );
       expect(r.rows[0].status).toBe("pending");
+      // The public name always comes from the customer's own profile.
+      expect(r.rows[0].reviewer_name).not.toBe("SourceHub Official");
+      // No reviews in somebody else's name.
+      await expect(db.query("insert into public.reviews (product_id, user_id, reviewer_name, rating, body) values ($1, $2, 'Bob', 1, 'bad bad')", [productId, bob])).rejects.toThrow();
     });
+  });
+
+  it("a verified customer can edit their review text, which goes back to moderation", async () => {
+    await db.query("update public.reviews set status = 'approved' where product_id = $1 and user_id = $2", [productId, alice]);
+    await asUser(db, alice, async () => {
+      const r = await db.query<{ status: string; rating: number }>("update public.reviews set rating = 4, body = 'still great' where product_id = $1 and user_id = $2 returning status, rating", [productId, alice]);
+      expect(r.rows[0]).toEqual({ status: "pending", rating: 4 });
+    });
+  });
+
+  it("a verified customer cannot move their review to a product they never bought", async () => {
+    const unpurchased = (await one<{ id: string }>("select id from public.products where slug = 'demo-restro-pos'")).id;
+    expect((await db.query("select id from public.entitlements where user_id = $1 and product_id = $2 and status = 'active'", [alice, unpurchased])).rows).toHaveLength(0);
+    await asUser(db, alice, async () => {
+      await expect(db.query("update public.reviews set product_id = $1 where product_id = $2 and user_id = $3", [unpurchased, productId, alice])).rejects.toThrow(/permission denied/);
+      await expect(db.query("update public.reviews set user_id = $1 where product_id = $2 and user_id = $3", [bob, productId, alice])).rejects.toThrow(/permission denied/);
+      await expect(db.query("update public.reviews set status = 'approved' where product_id = $1 and user_id = $2", [productId, alice])).rejects.toThrow(/permission denied/);
+      await expect(db.query("update public.reviews set is_demo = true, admin_response = 'fake' where product_id = $1 and user_id = $2", [productId, alice])).rejects.toThrow(/permission denied/);
+    });
+    expect((await one<{ product_id: string }>("select product_id from public.reviews where user_id = $1 and body = 'still great'", [alice])).product_id).toBe(productId);
+  });
+
+  it("the trigger still blocks locked fields if a future grant mistake allowed them", async () => {
+    const unpurchased = (await one<{ id: string }>("select id from public.products where slug = 'demo-restro-pos'")).id;
+    await db.query("grant update (product_id, status) on public.reviews to authenticated");
+    try {
+      await asUser(db, alice, async () => {
+        await expect(db.query("update public.reviews set product_id = $1 where product_id = $2 and user_id = $3", [unpurchased, productId, alice])).rejects.toThrow(/review_field_locked|new row violates/);
+        await expect(db.query("update public.reviews set status = 'approved' where product_id = $1 and user_id = $2", [productId, alice])).rejects.toThrow(/review_field_locked/);
+      });
+    } finally {
+      await db.query("revoke update (product_id, status) on public.reviews from authenticated");
+    }
+  });
+
+  it("review titles are length-limited", async () => {
+    await asUser(db, alice, async () => {
+      await expect(db.query("update public.reviews set title = repeat('x', 300) where product_id = $1 and user_id = $2", [productId, alice])).rejects.toThrow(/review_title_too_long/);
+    });
+  });
+
+  it("purchase ownership is re-checked on every edit (a refunded customer cannot edit)", async () => {
+    await db.query("update public.entitlements set status = 'revoked' where user_id = $1 and product_id = $2", [alice, productId]);
+    try {
+      await asUser(db, alice, async () => {
+        const r = await db.query("update public.reviews set body = 'edited after refund' where product_id = $1 and user_id = $2 returning id", [productId, alice]);
+        expect(r.rows).toHaveLength(0);
+      });
+    } finally {
+      await db.query("update public.entitlements set status = 'active' where user_id = $1 and product_id = $2", [alice, productId]);
+    }
   });
 
   it("customers cannot impersonate staff in support messages", async () => {

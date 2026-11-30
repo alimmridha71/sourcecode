@@ -3,8 +3,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
 
 /** Refreshes the Supabase session cookie and redirects anonymous users away from private areas. */
-export async function updateSession(request: NextRequest) {
-  let response = NextResponse.next({ request });
+export async function updateSession(request: NextRequest, requestHeaders: Headers = new Headers(request.headers)) {
+  // requestHeaders carries extra headers for the page render (e.g. the CSP nonce).
+  const next = () => NextResponse.next({ request: { headers: requestHeaders } });
+  let response = next();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const isPrivate = /^\/(account|admin)(\/|$)/.test(request.nextUrl.pathname);
@@ -25,7 +27,8 @@ export async function updateSession(request: NextRequest) {
       },
       setAll(cookiesToSet) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
+        requestHeaders.set("cookie", request.headers.get("cookie") ?? "");
+        response = next();
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
       },
     },

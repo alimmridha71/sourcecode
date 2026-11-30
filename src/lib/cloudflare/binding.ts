@@ -36,3 +36,17 @@ export function filesBucket(): R2BucketLike | null {
 export function fileUrlSecret() {
   return process.env.FILE_URL_SECRET || null;
 }
+
+/** Cloudflare Workers Rate Limiting binding (see wrangler.jsonc "ratelimits"). Null outside Workers. */
+export interface EdgeLimiter {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+export function edgeLimiter(): EdgeLimiter | null {
+  try {
+    const { env } = getCloudflareContext();
+    const l = (env as unknown as Record<string, unknown>).EDGE_LIMITER as EdgeLimiter | undefined;
+    return l && typeof l.limit === "function" ? l : null;
+  } catch {
+    return null;
+  }
+}

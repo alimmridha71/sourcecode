@@ -24,15 +24,24 @@ grant usage on schema public, auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 `;
 
-export async function createTestDb() {
+/**
+ * `before`: only apply migrations whose file name sorts before this one (to rebuild an
+ * older production schema and test upgrading it).
+ */
+export async function createTestDb(opts: { before?: string } = {}) {
   const db = new PGlite();
   await db.exec(SUPABASE_STUB);
   const dir = join(process.cwd(), "supabase", "migrations");
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) {
+    if (opts.before && f >= opts.before) continue;
     await db.exec(readFileSync(join(dir, f), "utf8"));
   }
   await db.exec(readFileSync(join(process.cwd(), "supabase", "seed.sql"), "utf8"));
   return db;
+}
+
+export async function applySqlFile(db: PGlite, ...path: string[]) {
+  await db.exec(readFileSync(join(process.cwd(), ...path), "utf8"));
 }
 
 export async function createUser(db: PGlite, email: string, opts: { role?: "customer" | "admin" | "super_admin"; confirmed?: boolean } = {}) {
