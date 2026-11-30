@@ -1,6 +1,22 @@
 # Emergency security release — remove exposed secrets from the production Worker
 
-**Status: PREPARED, NOT EXECUTED. Requires explicit approval from the owner before step 1.**
+**Status: EXECUTED 2026-11-30 with the owner's approval — completed successfully.**
+
+| Step | Result |
+| --- | --- |
+| 0. Rollback point | `abc47ade-8c43-464b-906f-523a06119af5` |
+| 1. Clean build of `715bd15` with the new public key | ✅ no bundled variables; two independent secret scans clean |
+| 2. Upload (not live) | version `ded1fc23-508a-42bd-9800-b3f7a16c225e` |
+| 3. New secrets attached | version `d7defa3b-497f-4c9c-9941-82ac89128ff2` (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, FILE_URL_SECRET, CRON_SECRET) |
+| 4. Deployed at 100% | ✅ `d7defa3b…` live |
+| 5. Verified | ✅ `/`, `/products`, `/membership`, `/reviews`, `/login`, `/cart`, a product page → 200; catalogue and assistant read the database; **live Worker code downloaded and scanned: no secrets** |
+| 6. Legacy keys disabled | ✅ old service-role key rejected (401) as `apikey` and as `Bearer` after ~80 s; 18/18 later attempts with old keys rejected; site still 200 |
+| 7. Clean-up | ✅ `.env.local` switched to the new values; `.env.production.pending` (both copies) deleted; release worktree removed |
+
+Admin login was verified on the same build locally before the release (test credentials are not entered on the production site by automation).
+
+---
+
 
 ## What this release does — and does not do
 

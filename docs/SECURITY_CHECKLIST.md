@@ -39,12 +39,12 @@ How it was checked: the deployed Worker code for `sourcehub` and `sourcehub-stag
 
 | Credential (name) | Where it was exposed | Severity | Status |
 | --- | --- | --- | --- |
-| `SUPABASE_SERVICE_ROLE_KEY` (production, legacy JWT) | Production Worker code (×4); chat; `.env.local` | **High** — full database access, bypasses RLS | New key `rotated_2026_11_30_srv` created and verified; **revoke via the emergency release** (`docs/EMERGENCY_RELEASE.md`) |
-| `CRON_SECRET` (production) | Production Worker code | Low (only runs the maintenance job) | New value prepared; applied by the emergency release |
-| `FILE_URL_SECRET` (production) | Production Worker code | Medium (could sign download links) | New value prepared; applied by the emergency release |
+| `SUPABASE_SERVICE_ROLE_KEY` (production, legacy JWT) | Production Worker code (×4); chat; `.env.local` | **High** — full database access, bypasses RLS | **Revoked 2026-11-30** (legacy keys disabled; replaced by `rotated_2026_11_30_srv`) |
+| `CRON_SECRET` (production) | Production Worker code | Low (only runs the maintenance job) | **Rotated 2026-11-30** |
+| `FILE_URL_SECRET` (production) | Production Worker code | Medium (could sign download links) | **Rotated 2026-11-30** |
 | `E2E_ADMIN_PASSWORD` (production super-admin test account) | Production Worker code; `credential.md` | **High** | **Rotated 2026-11-30**; old password verified rejected, new one works |
 | `E2E_CUSTOMER_PASSWORD` (production test customer) | Production Worker code; `credential.md` | Low | **Rotated 2026-11-30**; verified |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` (production, legacy) | Public by design (browser) | Low | Replaced by publishable key `rotated_2026_11_30_pub` in the emergency release; legacy key disabled in step 6 |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` (production, legacy) | Public by design (browser) | Low | **Replaced and disabled 2026-11-30** |
 | Supabase personal access token (`sbp_…`) | Chat | **High** — manages all projects | **Owner action** (dashboard only) |
 | GitHub personal access token (`ghp_…`) | Chat | **High** — repository write | **Owner action** |
 | Cloudflare API tokens (`cfut_…`, `cfat_…`) | Chat | High | **Owner action** (both failed verification earlier, but revoke anyway) |
@@ -60,14 +60,14 @@ Not exposed: git history (only `.env.example` was ever committed), CI logs, GitH
 - [x] New production Supabase publishable + secret keys created and verified (not in use yet)
 - [x] New production `FILE_URL_SECRET` and `CRON_SECRET` generated (not in use yet)
 - [x] Staging: new keys, new `FILE_URL_SECRET`/`CRON_SECRET`, legacy keys disabled, old key verified rejected
-- [ ] **Emergency release** (needs approval): new Worker secrets + clean rebuild of the current version, then disable legacy production keys
+- [x] **Emergency release executed 2026-11-30**: live version `d7defa3b…` (clean, scanned), new Worker secrets, legacy production keys disabled and verified rejected
 - [ ] Supabase → Account → Access Tokens: revoke the token pasted in chat, create a new one (only needed for scripted database work)
 - [ ] GitHub → Settings → Developer settings → Tokens: revoke the pasted token. If one is still needed, create a **fine-grained** token for `alimmridha71/sourcecode` only.
 - [ ] Cloudflare → My Profile → API Tokens: delete both pasted tokens. For CI, create one "Edit Cloudflare Workers" token and store it **only** as GitHub secret `CLOUDFLARE_API_TOKEN`.
 - [ ] Cloudflare → R2 → Manage API tokens: delete the pasted R2 token (the app uses the R2 binding and needs no keys)
 - [ ] Supabase account password changed and 2FA enabled; 2FA on GitHub and Cloudflare too
 - [ ] `credential.md` (outside the repo) holds plaintext tokens and the old test passwords: delete it or move it into a password manager
-- [ ] After the emergency release: update `.env.local` with the pending values and delete `.env.production.pending`
+- [x] `.env.local` updated with the new values; `.env.production.pending` deleted
 
 ### Controls added after the incident
 
@@ -93,7 +93,7 @@ Not exposed: git history (only `.env.example` was ever committed), CI logs, GitH
 
 ## Residual risks
 
-- **Until the emergency release runs, the live production Worker still contains the active service-role key, `CRON_SECRET` and `FILE_URL_SECRET`** (server-side code, readable by Cloudflare account members). See the incident section above.
+- **Production Worker secrets: resolved** (emergency release 2026-11-30). Remaining incident work is owner-only credential revocation (GitHub, Supabase personal token, Cloudflare tokens, R2 keys, account passwords).
 
 - **CSP styles** still allow `unsafe-inline` (React style attributes cannot carry a nonce).
 - **Cloudflare rate limiter is approximate** (per location, eventually consistent): under a burst during a DB-limiter outage, ~29 of 90 requests passed before it closed.

@@ -2,7 +2,7 @@
 
 _Last updated: 2026-11-30 (secret exposure remediation — see `docs/SECURITY_CHECKLIST.md` → Secret exposure incident, and `docs/EMERGENCY_RELEASE.md`)_
 
-> **Security incident (open):** the live production Worker contains the production service-role key, `CRON_SECRET` and `FILE_URL_SECRET` (bundled from `.env.local`). Replacement credentials and a clean rebuild of the current production version are prepared and tested. The emergency release is **awaiting approval**. Test-account passwords are already rotated.
+> **Security incident: production secrets resolved 2026-11-30.** The emergency release redeployed the same app version (`715bd15`) without bundled secrets (live version `d7defa3b…`, scanned clean), switched to rotated keys and secrets, and disabled the exposed legacy Supabase keys. Still open: the owner-only revocations (GitHub, Supabase personal token, Cloudflare tokens, R2 keys, account passwords).
 
 **Overall:** the application is implemented. Latest verification (2026-11-30): typecheck, lint, 168/168 unit+DB tests, 68/68 e2e locally and 68/68 against the deployed **staging** Worker, 8/8 payment tests and 13/13 UI journeys (real R2) on staging, Next.js build and the clean Cloudflare builds. See `STAGING_REPORT.md` and `TEST_REPORT.md`.
 
@@ -13,7 +13,7 @@ _Last updated: 2026-11-30 (secret exposure remediation — see `docs/SECURITY_CH
 | Item | In code | Live / real service |
 | --- | --- | --- |
 | Staging | ✅ | ✅ **Deployed** at `https://sourcehub-staging.flixbangla.workers.dev` with its own Supabase project (`irgwjoegfbrkjaulldsu`, Singapore, all 8 migrations), private bucket `sourcecode-staging` and secrets. |
-| Website on Cloudflare Workers | ✅ | ✅ Deployed at `https://sourcehub.flixbangla.workers.dev`, with the code **up to commit `715bd15`** (Banglish chat assistant). The 2026-11-30 security patch is **not** deployed. |
+| Website on Cloudflare Workers | ✅ | ✅ `https://sourcehub.flixbangla.workers.dev` runs the app from commit `715bd15`, rebuilt cleanly with rotated secrets (version `d7defa3b…`, 2026-11-30). The marketplace security patch and migration 8 are **not** in production. |
 | Supabase database | ✅ 8 migrations | ✅ Project `sourcecode` (ref `hummczdommcrusxbleog`, Sydney). Migrations **1–7 applied**; **migration 8 (`20261130000008_security_hardening.sql`) NOT applied**. Seed applied. |
 | Cloudflare R2 | ✅ binding `FILES` → bucket `sourcecode` | ✅ Real connection test 2026-11-30 (`wrangler r2 bucket info`): reachable, 2 objects. r2.dev public access **disabled**, **no** custom domain. Live checks: image route refuses `products/…` (404), download without token → 403. Admin upload and customer download worked on Workers (2026-11-29). R2 S3 API keys: **not working / not used**. |
 | GitHub | ✅ | ✅ Repo `alimmridha71/sourcecode`, last pushed commit `715bd15`. The security patch is **not committed or pushed** yet. CI "verify" job passes; the CI deploy job fails (no `CLOUDFLARE_API_TOKEN` secret). |

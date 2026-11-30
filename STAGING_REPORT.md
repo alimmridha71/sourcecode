@@ -186,3 +186,7 @@ New features on staging: Incomplete Orders Tracker ✅ (converted leads, stats p
 ### Still blocked
 
 Gateway sandbox credentials (SSLCommerz, bKash, Stripe), an email provider (Resend), a custom domain, an n8n URL, owner-only credential revocations (GitHub, Supabase personal token, Cloudflare tokens, R2 keys, account passwords) and the CI `CLOUDFLARE_API_TOKEN` secret.
+
+### Production emergency release — done (2026-11-30)
+
+Executed with approval: live version `d7defa3b…` (code `715bd15`, clean build, secret scan clean), rotated keys and secrets, legacy keys disabled and verified rejected. Details: `docs/EMERGENCY_RELEASE.md`.
