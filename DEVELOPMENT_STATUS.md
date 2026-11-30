@@ -1,47 +1,48 @@
 # Development status — SourceHub
 
-_Last updated: 2026-11-30 (secret exposure remediation — see `docs/SECURITY_CHECKLIST.md` → Secret exposure incident, and `docs/EMERGENCY_RELEASE.md`)_
+_Last reconciled with the live systems: 2026-11-30. Read-only checks: Cloudflare deployments, Supabase key status and migration tables, GitHub Actions. See `RELEASE_READINESS.md` for the release plan._
 
-> **Security incident: production secrets resolved 2026-11-30.** The emergency release redeployed the same app version (`715bd15`) without bundled secrets (live version `d7defa3b…`, scanned clean), switched to rotated keys and secrets, and disabled the exposed legacy Supabase keys. Still open: the owner-only revocations (GitHub, Supabase personal token, Cloudflare tokens, R2 keys, account passwords).
+**The marketplace is NOT production-ready.** Production runs an older app version. The latest marketplace code (security patch + migration 8) runs only on staging. Payments, email and a custom domain are not set up.
 
-**Overall:** the application is implemented. Latest verification (2026-11-30): typecheck, lint, 168/168 unit+DB tests, 68/68 e2e locally and 68/68 against the deployed **staging** Worker, 8/8 payment tests and 13/13 UI journeys (real R2) on staging, Next.js build and the clean Cloudflare builds. See `STAGING_REPORT.md` and `TEST_REPORT.md`.
+## Current state at a glance
 
-**It is not production-ready.** No payment gateway, email (Resend) or AI credentials are configured. The latest security patch is **not deployed** and its migration is **not applied** to the live database.
+| Area | State (verified 2026-11-30) |
+| --- | --- |
+| **Production Worker** | `sourcehub` → https://sourcehub.flixbangla.workers.dev runs **version `d7defa3b-497f-4c9c-9941-82ac89128ff2`**: commit `715bd15`, clean build (no bundled secrets, live code scanned), rotated secrets. Deployed by the **emergency release, completed 2026-11-30** (`docs/EMERGENCY_RELEASE.md`). |
+| **Production database** | Supabase `sourcecode` (ref `hummczdommcrusxbleog`, Sydney): migrations **1–7 only**. **Migration 8 is NOT applied** (no `payment_reviews` table; 41 public tables). |
+| **Production Supabase keys** | Legacy keys **disabled**, so the exposed service-role key is **revoked** (verified 401). The app uses the new publishable key `rotated_2026_11_30_pub` and secret key `rotated_2026_11_30_srv`. |
+| **Marketplace security patch** | Committed and pushed (`be05e01`), **NOT deployed to production**. |
+| **Staging** | Separate and deployed: Worker `sourcehub-staging` (version `9ae30fb7-f898-4aa4-9064-1756aad8fc14`) → https://sourcehub-staging.flixbangla.workers.dev, Supabase `sourcecode-staging` (ref `irgwjoegfbrkjaulldsu`, Singapore, **migrations 1–8**, legacy keys disabled), private bucket `sourcecode-staging`. Fully tested (see `STAGING_REPORT.md`). |
+| **Test accounts** | Passwords **rotated** 2026-11-30 (production and staging test accounts). New values only in the git-ignored `.env.local` / `.env.staging`. |
+| **GitHub / CI** | `alimmridha71/sourcecode`, latest commits `be05e01`, `f7153a6`; CI `verify` green. Production deploys are manual-only and **blocked: the `CLOUDFLARE_API_TOKEN` secret is missing** (no Actions secrets or variables are set). |
+| **Payment gateways** | SSLCommerz, bKash, Stripe: **no credentials; sandbox testing NOT done**. Manual bKash/Nagad: off until a number is entered in Admin → Settings. |
+| **Email (Resend)** | **Not configured** — no emails are sent. |
+| **Custom domain** | **Not configured** — workers.dev addresses only. |
+| **Daily maintenance scheduler** | **Not configured** (`/api/cron/maintenance` exists, nothing calls it). |
+| **AI assistant** | Catalogue mode live; `ANTHROPIC_API_KEY` not set (optional). |
+| **Owner-only revocations** | **Pending:** GitHub token (still valid on 2026-11-30), Supabase personal access token (still valid), Cloudflare API tokens (fail verification; confirm deletion in the dashboard), R2 access keys, Supabase account password + 2FA, `credential.md`. |
 
-## Code vs. live — what is actually verified
+Contact settings on production were set by the owner on 2026-11-30 (support email, phone, WhatsApp in international format). The live WhatsApp button links correctly.
 
-| Item | In code | Live / real service |
-| --- | --- | --- |
-| Staging | ✅ | ✅ **Deployed** at `https://sourcehub-staging.flixbangla.workers.dev` with its own Supabase project (`irgwjoegfbrkjaulldsu`, Singapore, all 8 migrations), private bucket `sourcecode-staging` and secrets. |
-| Website on Cloudflare Workers | ✅ | ✅ `https://sourcehub.flixbangla.workers.dev` runs the app from commit `715bd15`, rebuilt cleanly with rotated secrets (version `d7defa3b…`, 2026-11-30). The marketplace security patch and migration 8 are **not** in production. |
-| Supabase database | ✅ 8 migrations | ✅ Project `sourcecode` (ref `hummczdommcrusxbleog`, Sydney). Migrations **1–7 applied**; **migration 8 (`20261130000008_security_hardening.sql`) NOT applied**. Seed applied. |
-| Cloudflare R2 | ✅ binding `FILES` → bucket `sourcecode` | ✅ Real connection test 2026-11-30 (`wrangler r2 bucket info`): reachable, 2 objects. r2.dev public access **disabled**, **no** custom domain. Live checks: image route refuses `products/…` (404), download without token → 403. Admin upload and customer download worked on Workers (2026-11-29). R2 S3 API keys: **not working / not used**. |
-| GitHub | ✅ | ✅ Repo `alimmridha71/sourcecode`, last pushed commit `715bd15`. The security patch is **not committed or pushed** yet. CI "verify" job passes; the CI deploy job fails (no `CLOUDFLARE_API_TOKEN` secret). |
-| Payments (SSLCommerz, bKash, Stripe) | ✅ adapters + verification + review queue | ❌ No credentials. Never run against a sandbox. |
-| Manual bKash/Nagad (Send Money + TrxID) | ✅ | ⚠️ Turned off until a bKash/Nagad number is entered in Admin → Settings. |
-| Email (Resend) | ✅ 14 templates | ❌ `RESEND_API_KEY` not set — no emails are sent. |
-| AI chat assistant | ✅ Claude + catalogue fallback | ⚠️ Catalogue mode live (English/Bangla/Banglish). `ANTHROPIC_API_KEY` not set. |
-| Incomplete orders tracker | ✅ | ✅ Lead capture, admin page, WhatsApp link and CSV checked live 2026-11-29. n8n webhook: no URL configured, not tested against a real endpoint. |
-| Daily maintenance cron | ✅ `/api/cron/maintenance` | ❌ No scheduler configured. |
+**Test data to remove before going live:** accounts `customer.test@sourcehub.test` and `admin.test@sourcehub.test`, coupon `WELCOME10`, the `admin_grant` access on Nova, test ZIPs on Nova and SEO Booster, 12 DEMO products and DEMO reviews.
 
-**Test data to remove before going live:** accounts `customer.test@sourcehub.test` and `admin.test@sourcehub.test`; coupon `WELCOME10`; an `admin_grant` access on Nova; test ZIPs on Nova and SEO Booster; 12 DEMO products and DEMO reviews.
+**Latency:** the production Supabase project is in Sydney. Singapore (like staging) is faster for Bangladesh.
 
-**Latency:** the Supabase project is in Sydney. A Singapore project would be faster for Bangladesh.
+## Latest verification (2026-11-30)
 
-## Security patch (2026-11-30) — static audit follow-up
+typecheck ✅ · lint ✅ · `npm test` **168 / 168** · `npm run build` ✅ · `npm run test:e2e` **68 / 68** · `npm run cf:build`, `cf:build:clean`, `cf:build:staging` ✅ (no bundled variables, secret scan clean). Staging: e2e against the deployed Worker **68 / 68**, payments **8 / 8**, real-R2 UI journeys **13 / 13** (all re-run after the staging key rotation). Details: `STAGING_REPORT.md`, `TEST_REPORT.md`.
 
-| # | Audit item | What changed | Verified by |
+## Marketplace security patch (committed, on staging, NOT in production)
+
+| # | Item | What changed | Verified by |
 | --- | --- | --- | --- |
-| 1 | R2 public access | Checked live: the audit's "public r2.dev access" is **not** the current state (disabled, no custom domain). Key policy centralised (`asset-policy.ts`); download route also rejects path traversal. Migration plan documented in `docs/DEPLOYMENT.md`. | `r2-private.test.ts` (7), live wrangler + HTTP checks |
-| 2 | `reviews_update_own` | Column grants (customers update only rating/title/body); policy re-checks ownership + active purchase; trigger rejects ownership/moderation/demo field changes; edits go back to moderation. | 6 DB tests, incl. "cannot move a review to an unpurchased product" |
-| 3 | Rate limiting fails open | Sensitive operations (login, register, password reset, checkout, download, license) use a local fallback at 50% of the limit when the DB limiter errors, throws or hangs (3 s timeout). Others still fail open. | `rate-limit.test.ts` (9) |
-| 4 | Payment edge cases | `mark_order_paid` now queues late payments (cancelled/refunded orders), second payments, amount and currency mismatches in `payment_reviews` and grants nothing. Duplicate callbacks stay idempotent. Refunds: remaining-amount check under row locks; partial refunds tracked. Admin queue in Admin → Payments + admin email. Customer result page explains "payment received — being reviewed". | 6 DB tests |
-| 5 | CSP | Enforced CSP + strict nonce-based report-only CSP, built from an audit of external resources. Report endpoint `/api/csp-report` (off unless `CSP_REPORTS=1`). | `csp.test.ts` (6), e2e (no enforced violations) |
-| 6 | Docs | Counts, R2 setup, env vars and deployment status corrected in all docs. | — |
-| 7 | Tests | All commands run; results in `TEST_REPORT.md`. | — |
-| 8 | Regression | 12 new e2e tests for the new modules; all pass. | `tests/e2e/features.spec.ts` |
-
-Also fixed during testing: `/api/assistant` returned 500 for an empty message list (now 400).
+| 1 | R2 private files | Central key policy (`asset-policy.ts`); download route rejects path traversal; bucket has no r2.dev URL or custom domain | `r2-private.test.ts` (7); live wrangler + HTTP checks; real-R2 staging journeys |
+| 2 | `reviews_update_own` | Column grants, ownership + purchase re-check, trigger locks ownership/moderation/demo fields and forces the reviewer name; edits go back to moderation | DB tests incl. "cannot move a review to an unpurchased product"; staging UI |
+| 3 | Rate limiting | No fail-open for login/register/reset/checkout/download/license: Cloudflare `EDGE_LIMITER` + local fallback; 3 s timeout | `rate-limit.test.ts` (12); staging outage test 29/90 then 0/30 |
+| 4 | Payment edge cases | `mark_order_paid` holds late, duplicate, mismatched payments in `payment_reviews` (no access); refunds guarded; admin queue | DB tests; staging payment tests with real concurrency |
+| 5 | CSP | **Strict nonce CSP enforced** (no `unsafe-inline` for scripts) | `csp.test.ts` (7); e2e with zero violations |
+| 6 | Builds | All Cloudflare builds exclude `.env` files and scan for secrets | `scripts/cf-build-clean.mjs`, `scripts/scan-secrets.mjs` |
+| 7 | CI | Pushes never deploy; production deploy is manual with typed confirmation | `.github/workflows/ci.yml` |
 
 ## Completed features
 
@@ -122,7 +123,7 @@ Also fixed during testing: `/api/assistant` returned 500 for an empty message li
 - **Video reviews:** `/reviews` page with YouTube reviews/tutorials/setup guides; Admin → Video reviews.
 - **AI chat assistant:** "Ask AI" bubble; understands English, Bangla and Banglish; answers from the real catalogue, plans and FAQs. Uses Claude when `ANTHROPIC_API_KEY` is set.
 - **Conversion features:** offer bar with countdown, coupon popup, sale end dates, product view counter, "Single purchase vs Membership" comparison, mobile bottom navigation, WhatsApp button.
-- **Payment review queue:** Admin → Payments lists payments that were not applied automatically (see the security patch above).
+- **Payment review queue** (marketplace patch — staging only until released): Admin → Payments lists payments that were not applied automatically.
 
 ### Platform
 
@@ -132,50 +133,42 @@ Also fixed during testing: `/api/assistant` returned 500 for an empty message li
   - TypeScript types generated from the migrations (`npm run db:types`)
 - **Email:** 14 React Email templates through Resend, with logging and retry. Auth emails go through Supabase Auth.
 - **Security:** see `docs/SECURITY_CHECKLIST.md`.
-- **Cloudflare:** `wrangler.jsonc` (R2 binding `FILES`, production and preview), `open-next.config.ts`, deploy scripts, CI workflow; `npm run cf:build:win` for Windows.
+- **Cloudflare:** `wrangler.jsonc` (R2 binding `FILES`, rate limiter `EDGE_LIMITER`, production + staging environments), `open-next.config.ts`, clean build/deploy scripts (`npm run cf:build`, `deploy`, `deploy:staging`), CI workflow (manual production deploys).
 - **Daily maintenance endpoint:** expires access, membership reminders, auto-cancels unpaid orders after 48 h, sends quiet leads to the webhook.
 
 ## Incomplete or limited features (and why)
 
 | Item | Status | Reason / next step |
 | --- | --- | --- |
-| Production deploy of the security patch | Ready, not deployed | Apply migration 8 and deploy together (`npm run db:migrate` → `npm run cf:build:clean` + deploy). |
-| Direct Nagad API | Disabled (labelled) | Needs merchant RSA keys, IP whitelisting and sandbox access. Nagad and Rocket work through SSLCommerz or the manual method. |
+| Marketplace release to production | Ready on staging, **not deployed** | Follow "Migration 8 release procedure" in `RELEASE_READINESS.md` after the blockers there are cleared. |
+| Payment gateways | Code ready, **untested against sandboxes** | Need sandbox credentials (SSLCommerz, bKash, Stripe). |
+| Direct Nagad API | Disabled (labelled) | Needs merchant RSA keys, IP whitelisting and sandbox access. Nagad/Rocket work through SSLCommerz or the manual method. |
 | Automatic recurring membership billing | Not implemented | Renewal is manual (button + reminder emails). |
 | Automatic refunds for queued payments | By design, manual | The admin refunds in the provider dashboard and closes the queue item. |
+| "All downloads" admin page | Not implemented | Downloads are listed per customer (Admin → Customers → customer) and counted per product. |
 | Support ticket attachments | Schema only | No upload UI yet. |
 | Bangla translation | Partial | Header, navigation, chat assistant, recovery messages; most page copy is English. |
 | Image optimisation | Basic | Native lazy loading; `next/image` on Workers needs Cloudflare Images or a custom loader. |
 | Account deletion | Request flow | Admin processes it; legally required order records are kept. |
 
-## Build status (2026-11-30)
+## Credentials and configuration still required
 
-- `npm run build`: ✅
-- `npm run cf:build`: ✅ (now the clean build; works on Windows)
-- `npm run cf:build:win`: ✅ OpenNext build complete
-
-## Credentials still required
-
-| Service | Variables | Needed for | State |
+| Service | Names | Needed for | State |
 | --- | --- | --- | --- |
-| Payment gateways | `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`; `BKASH_APP_KEY`, `BKASH_APP_SECRET`, `BKASH_USERNAME`, `BKASH_PASSWORD`; `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Online payments | Missing |
-| Manual bKash/Nagad | Admin → Settings → Manual payment (your number) | Taking orders right now | Missing |
-| Resend | `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_NOTIFICATION_EMAIL` | All email, incl. payment-review alerts | Missing |
-| Cloudflare CI deploy | `CLOUDFLARE_API_TOKEN` (GitHub secret) | Deploys from GitHub Actions | Missing (local wrangler login works) |
-| Cron | `CRON_SECRET` (Worker secret) + a scheduler | Daily maintenance | Secret exists locally; scheduler missing |
+| Payment gateways | `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`; `BKASH_APP_KEY`, `BKASH_APP_SECRET`, `BKASH_USERNAME`, `BKASH_PASSWORD`; `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Online payments | **Missing** (sandbox first, then live) |
+| Manual bKash/Nagad | Admin → Settings → Manual payment | Taking orders without a gateway | Missing (no number entered) |
+| Resend | `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_NOTIFICATION_EMAIL` | All email, incl. payment-review alerts | **Missing** |
+| Custom domain | Cloudflare zone + `routes` in `wrangler.jsonc` | Production / staging domains | **Missing** |
+| CI deploy | GitHub secret `CLOUDFLARE_API_TOKEN`; variables `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_APP_URL` | Manual production deploys from GitHub | **Missing** (local wrangler login works) |
+| Scheduler | Something that calls `POST /api/cron/maintenance` daily with `CRON_SECRET` | Expiry, reminders, auto-cancel, lead webhook | **Not configured** (the secret is set on both Workers) |
 | Anthropic (optional) | `ANTHROPIC_API_KEY` | Claude answers in the chat | Missing (catalogue mode works) |
-| n8n (optional) | webhook URL in Admin → Settings | Automatic recovery messages | Missing |
-| Already set | Supabase URL/keys, `FILE_URL_SECRET`, R2 binding | — | Working — but the production values are exposed; rotated replacements are in `.env.production.pending` for the emergency release |
-| Owner-only revocations | GitHub token, Supabase personal access token, Cloudflare API tokens, R2 keys, account passwords | Closing the incident | Pending (see the rotation checklist) |
+| n8n (optional) | Webhook URL in Admin → Settings | Automatic recovery messages | Missing |
+| Working now | Supabase URL + rotated keys, `FILE_URL_SECRET`, `CRON_SECRET` (Worker secrets), R2 binding `FILES` | — | ✅ Production and staging |
 
 The reference folder's `credential.md.md` was **not** read or used.
 
 ## Deployment status
 
-**Production deploy of this patch: not done (as instructed).** The live site runs the code from commit `715bd15`. To ship the patch:
-
-1. Review and commit the changes.
-2. Apply `supabase/migrations/20261130000008_security_hardening.sql` (`npm run db:migrate`), which also reloads the API schema cache.
-3. Deploy immediately afterwards (`npm run cf:build:win` + `opennextjs-cloudflare deploy`, or CI). Migration and code must go out together: with the migration but old code, a queued payment would still trigger a "payment confirmed" email (no access is granted either way); the new code needs the `payment_reviews` table.
-4. Run the e2e suite against the live URL: `E2E_BASE_URL=https://sourcehub.flixbangla.workers.dev npm run test:e2e`.
-5. Work through the go-live checklist in `docs/SECURITY_CHECKLIST.md`.
+- **Production:** version `d7defa3b` (app commit `715bd15`, clean, rotated secrets). The emergency release was completed 2026-11-30. Migration 8 is **not** applied and the marketplace patch is **not** deployed.
+- **Staging:** version `9ae30fb7` (marketplace patch, migrations 1–8), deployed separately.
+- **Next production release:** see `RELEASE_READINESS.md` (needs owner approval; blockers listed there).

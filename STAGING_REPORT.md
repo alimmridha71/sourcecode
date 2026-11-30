@@ -1,16 +1,35 @@
 # Staging release verification — SourceHub
 
-**Date:** 2026-11-30 · **Production:** not deployed, migration 0008 not applied to production. Every result below comes from an actual run on this date. Anything not run is listed as not run.
+_Last reconciled: 2026-11-30. Every result below comes from an actual run; anything not run is listed as not run._
+
+## Current status
+
+| | Staging | Production |
+| --- | --- | --- |
+| Worker | `sourcehub-staging`, version `9ae30fb7-f898-4aa4-9064-1756aad8fc14` (marketplace patch) | `sourcehub`, version `d7defa3b-497f-4c9c-9941-82ac89128ff2` (app commit `715bd15`, clean build). **Emergency release completed 2026-11-30.** |
+| Database | `sourcecode-staging` (Singapore): migrations **1–8** | `sourcecode` (Sydney): migrations **1–7**. **Migration 8 NOT applied.** |
+| Supabase legacy keys | Disabled (rotated keys in use) | Disabled; the exposed service-role key is **revoked** |
+| Marketplace security patch | Deployed and tested | **NOT deployed** |
+| Payment gateway sandboxes | **Not tested** (no credentials) | Not configured |
+| Email (Resend), custom domain, daily scheduler | Not configured | Not configured |
+
+The marketplace is **not production-ready**. Release plan: `RELEASE_READINESS.md`.
+
+---
+
+## Original staging verification run (2026-11-30)
+
+The sections below record that run. Where something changed afterwards, it says so.
 
 ## Staging environment (created and in use)
 
-| Part | Staging | Production (untouched) |
+| Part | Staging | Production (at the time of this run) |
 | --- | --- | --- |
 | Supabase | `sourcecode-staging` (ref `irgwjoegfbrkjaulldsu`, **Singapore**, free plan). All 8 migrations + seed applied. Separate Auth users. | `sourcecode` (Sydney), migrations 1–7 |
 | R2 bucket | `sourcecode-staging` — private: r2.dev **disabled**, **no** custom domain (verified with wrangler) | `sourcecode` |
 | Worker | `sourcehub-staging` → https://sourcehub-staging.flixbangla.workers.dev | `sourcehub` |
-| Secrets | Separate values (`--env staging`): staging Supabase keys, new `FILE_URL_SECRET`, new `CRON_SECRET` | unchanged |
-| Rate limiter | Cloudflare `EDGE_LIMITER` namespace 2002 | namespace 2001 (in config, not yet deployed) |
+| Secrets | Separate values (`--env staging`): staging Supabase keys, own `FILE_URL_SECRET` and `CRON_SECRET` (all rotated again later the same day) | separate production values |
+| Rate limiter | Cloudflare `EDGE_LIMITER` namespace 2002 | namespace 2001 (in config; ships with the marketplace release — not in production yet) |
 | Test accounts | `staging.admin@…`, `staging.customer@…`, `staging.other@…` (`@sourcehub.test`), passwords only in git-ignored `.env.staging` | — |
 | Payment sandbox | **Not configured — no sandbox credentials** | — |
 | Email | **Not configured — no Resend key** (staging uses Supabase's default auth mailer only) | — |
@@ -94,7 +113,7 @@ Now: **one enforced, strict CSP** with the same per-request nonce on request and
 
 Verified: Next.js scripts carry the nonce; `/`, `/products`, `/reviews`, `/membership`, `/cart`, `/login` and the admin pages (reviews, videos, incomplete orders, payments, product edit, order detail) run and hydrate with **zero CSP violations** (local e2e, staging e2e, staging admin UI tests). YouTube embeds, payment/OAuth `form-action` hosts and admin-entered `https:` images are allowed.
 
-Remaining: `style-src 'unsafe-inline'` (React `style={{}}` attributes can't carry a nonce — low risk). Production still runs the old report-only setup until the next deploy.
+Remaining: `style-src 'unsafe-inline'` (React `style={{}}` attributes can't carry a nonce — low risk). **Production does not have this CSP yet**: it runs app version `715bd15`, which predates it. The CSP ships with the marketplace release.
 
 ## 6. Rate limiting assessment
 
@@ -122,7 +141,7 @@ The real login limit also triggered during testing ("Too many attempts. Please w
 | e2e against the **deployed staging Worker** | ✅ **68 / 68** (WhatsApp test needed a staging number; set, then passed) |
 | `npm run test:staging` (payments on staging DB) | ✅ **8 / 8** |
 | `npm run test:staging:ui` (R2 journey + admin features, real UI) | ✅ **13 / 13** (9 R2 + 4 admin) |
-| `npm run cf:build` | ❌ `EPERM` symlink (Windows without Developer Mode) |
+| `npm run cf:build` | ❌ at the time: `EPERM` symlink on Windows. **Fixed later:** `cf:build` now runs the clean build and works on Windows ✅ |
 | `npm run cf:build:staging` / `cf:build:clean` (new) | ✅ "OpenNext build complete", bundle contains no variables |
 
 New features on staging: Incomplete Orders Tracker ✅ (converted leads, stats page) · Checkout Lead Capture ✅ (every test checkout created a lead that converted when paid) · WhatsApp Recovery ✅ (`wa.me/8801711111111` with the Bangla template) · n8n webhook ⚠️ (settings path tested — "Send test lead" asks for a URL; **no real webhook delivery tested**, no endpoint) · Ask AI ✅ (catalogue mode, Banglish; Claude mode not tested — no key) · Video management ✅ · Review management ✅ · Promo popup ✅ · Offer bar ✅ · Mobile navigation ✅.
@@ -131,31 +150,32 @@ New features on staging: Incomplete Orders Tracker ✅ (converted leads, stats p
 
 **Staging is deployed and working** for everything that doesn't need external credentials. Before it can serve as a full release rehearsal it still needs gateway sandbox keys, an email provider and (optionally) a custom domain — see blockers.
 
-**Production readiness of this patch:** code-ready; not deployed. Deploy order: `npm run db:migrate` (production) → immediately `npm run cf:build:clean` + deploy → rerun e2e against production.
+**Production readiness of this patch:** code-ready and tested on staging; **not deployed**. Release procedure and checklist: `RELEASE_READINESS.md`.
 
-## 9. Remaining blockers
+## 9. Remaining blockers (current)
 
-1. **Payment sandboxes** — need SSLCommerz sandbox store ID/password, bKash tokenized sandbox app key/secret/username/password, Stripe test keys + webhook secret. Until then, no gateway round trip is verified.
-2. **Email** — Resend API key and a verified sending domain (for staging and production).
-3. **Custom domains** — no domain on the Cloudflare account; staging and production use workers.dev.
-4. **n8n** — a webhook URL to test real delivery.
-5. **Production bundle contains secrets.** The currently deployed production Worker was built with `.env.local`, so its code includes the service-role key, `CRON_SECRET`, `FILE_URL_SECRET` and the test-account passwords (server-side only, not downloadable). Next production deploy must use `npm run cf:build:clean`, and those values should be **rotated**.
-6. **Credential rotation** — tokens and passwords pasted into chat (Supabase, GitHub, Cloudflare, R2) should be rotated.
-7. **Windows `cf:build`** fails with EPERM; use `cf:build:clean` / `cf:build:staging` (or Linux CI).
-8. **CI deploy** — GitHub secret `CLOUDFLARE_API_TOKEN` missing.
-9. The patch is **not committed or pushed** yet.
+1. **Payment sandboxes:** SSLCommerz sandbox store ID/password, bKash tokenized sandbox credentials, Stripe test keys + webhook secret. No gateway round trip has been verified.
+2. **Email:** Resend API key and a verified sending domain, for staging and production.
+3. **Custom domains:** none on the Cloudflare account; both environments use workers.dev.
+4. **n8n:** a webhook URL to test real delivery.
+5. **Daily maintenance scheduler:** not configured.
+6. **CI deploy token:** GitHub secret `CLOUDFLARE_API_TOKEN` (and the `NEXT_PUBLIC_*` repository variables) missing.
+7. **Owner-only credential revocations:** GitHub token, Supabase personal access token, Cloudflare API tokens, R2 access keys, Supabase account password + 2FA, `credential.md`.
+8. **Owner approval** for the marketplace release (migration 8 + new code), per `RELEASE_READINESS.md`.
+
+Resolved since the first version of this report: the patch is committed and pushed (`be05e01`); `npm run cf:build` works on Windows; the production bundle no longer contains secrets (emergency release).
 
 ---
 
-## Update — secret exposure remediation (2026-11-30, later)
+## Secret exposure remediation (2026-11-30, later)
 
-### Credential rotation rehearsed on staging (complete)
+### Credential rotation rehearsed on staging
 
 | Step | Result |
 | --- | --- |
 | New staging keys created: publishable `rotated_2026_11_30_pub`, secret `rotated_2026_11_30_srv` | ✅ |
 | New staging `FILE_URL_SECRET`, `CRON_SECRET` | ✅ |
-| Clean build → `opennextjs-cloudflare upload` (not live) → `wrangler versions secret bulk` → `wrangler versions deploy @100%` | ✅ live version `9ae30fb7-f898-4aa4-9064-1756aad8fc14` (rollback point was `be6e5a4e-…`) |
+| Clean build → `opennextjs-cloudflare upload` (not live) → `wrangler versions secret bulk` → `wrangler versions deploy @100%` | ✅ live version `9ae30fb7-f898-4aa4-9064-1756aad8fc14` (previous version `be6e5a4e-…` has the old staging keys — don't roll back to it) |
 | Deployed staging code scanned | ✅ no secrets found |
 | Legacy API keys **disabled** on staging | ✅ old service-role key → **401** after ~2–3 min, also when sent as a `Bearer` JWT next to the publishable key |
 | Staging after rotation: payments | ✅ 8 / 8 |
@@ -174,19 +194,8 @@ New features on staging: Incomplete Orders Tracker ✅ (converted leads, stats p
 | `npm run build` | ✅ |
 | `npm run test:e2e` | ✅ 68 / 68 |
 | `npm run cf:build` (now the clean build, works on Windows) | ✅ |
+| e2e against the deployed staging Worker | ✅ 68 / 68 |
 
-### Production — prepared, nothing applied
+### Production emergency release — completed 2026-11-30
 
-- The exposure is confirmed by scanning the **live** production Worker code (see `docs/SECURITY_CHECKLIST.md` → Secret exposure incident).
-- Production test-account passwords rotated. The old ones are verified rejected and the new ones work (checked on localhost).
-- New production keys and secrets created and verified (read-only); only in the git-ignored `.env.production.pending`.
-- Emergency release artifact: the current production code (`715bd15`) built cleanly with the new key. Scan: clean. Smoke-tested locally against production (public pages, admin login and admin pages).
-- Runbook and rollback: `docs/EMERGENCY_RELEASE.md`. **Awaiting approval.**
-
-### Still blocked
-
-Gateway sandbox credentials (SSLCommerz, bKash, Stripe), an email provider (Resend), a custom domain, an n8n URL, owner-only credential revocations (GitHub, Supabase personal token, Cloudflare tokens, R2 keys, account passwords) and the CI `CLOUDFLARE_API_TOKEN` secret.
-
-### Production emergency release — done (2026-11-30)
-
-Executed with approval: live version `d7defa3b…` (code `715bd15`, clean build, secret scan clean), rotated keys and secrets, legacy keys disabled and verified rejected. Details: `docs/EMERGENCY_RELEASE.md`.
+With the owner's approval: production now runs version `d7defa3b` (app commit `715bd15`, unchanged features, clean build, live code scanned: no secrets) with rotated keys and secrets. The legacy Supabase keys are disabled and verified rejected. Production test-account passwords were rotated before the release. The owner then logged in to the live admin dashboard. Details and rollback consequences: `docs/EMERGENCY_RELEASE.md`.

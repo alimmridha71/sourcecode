@@ -4,7 +4,7 @@ A marketplace for selling website source code, scripts, SaaS templates, WordPres
 
 **Stack:** Next.js 16 (App Router, Server Actions) · React 19 · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth, RLS) · Cloudflare R2 (private files) · Resend + React Email · Cloudflare Workers via OpenNext · Vitest · Playwright.
 
-> Current status, test results and what still needs credentials: see [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md).
+> Current status, test results and what still needs credentials: see [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md). Release plan and readiness: [RELEASE_READINESS.md](RELEASE_READINESS.md).
 
 ## Features
 
@@ -40,8 +40,9 @@ Without Supabase credentials the app still runs, but in a clearly labelled **set
 | `npm test` | Vitest: unit tests + database tests (real migrations on PGlite) |
 | `npm run test:e2e` | Playwright end-to-end tests (desktop + mobile) |
 | `npm run db:types` | Regenerate `src/types/database.ts` from the migrations |
-| `npm run cf:build` | Build the Cloudflare Workers bundle (Linux/macOS/WSL) |
-| `npm run preview` / `npm run deploy` | Local Workers preview / deploy with Wrangler |
+| `npm run cf:build` | Build the Cloudflare Workers bundle without `.env` files + secret scan (any OS) |
+| `npm run deploy:staging` | Clean staging build + deploy to the staging Worker |
+| `npm run preview` / `npm run deploy` | Local Workers preview / production deploy (owner approval only — see `RELEASE_READINESS.md`) |
 
 ## Documentation
 

@@ -2,7 +2,7 @@
 
 ## Latest run — staging verification (2026-11-30, later the same day)
 
-Supersedes the numbers further below. Details: `STAGING_REPORT.md`.
+Supersedes the numbers further below, which are kept as history. Details: `STAGING_REPORT.md`. Production state and release plan: `RELEASE_READINESS.md`.
 
 | Check | Result |
 | --- | --- |
@@ -13,7 +13,7 @@ Supersedes the numbers further below. Details: `STAGING_REPORT.md`.
 | e2e against the deployed staging Worker | ✅ **68 / 68** |
 | `npm run test:staging` (payments, staging DB) | ✅ **8 / 8** |
 | `npm run test:staging:ui` (real R2 + admin features via UI) | ✅ **13 / 13** |
-| `npm run cf:build` | ❌ EPERM (Windows) · `npm run cf:build:clean` / `cf:build:staging` ✅ |
+| `npm run cf:build` | ✅ (after the remediation changes it runs the clean build and works on Windows; it showed EPERM before) · `cf:build:clean` / `cf:build:staging` ✅ no bundled variables, secret scan clean |
 | Payment gateway sandboxes | ⛔ not run — no sandbox credentials |
 
 ---
