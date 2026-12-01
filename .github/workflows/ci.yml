@@ -81,7 +81,10 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       # Hourly maintenance trigger: a separate tiny Worker bound to the app (workers/cron). Needs its own CRON_SECRET secret.
-      - run: npm run deploy:cron${{ inputs.target == 'staging' && ':staging' || '' }}
+      # Production uses the GitHub Actions scheduler (maintenance.yml) unless a Cloudflare cron slot is free:
+      # then set the repository variable PRODUCTION_CRON_WORKER=true.
+      - if: inputs.target == 'staging' || vars.PRODUCTION_CRON_WORKER == 'true'
+        run: npm run deploy:cron${{ inputs.target == 'staging' && ':staging' || '' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}

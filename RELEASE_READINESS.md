@@ -1,6 +1,6 @@
 # Release readiness — SourceHub
 
-> **Status (2026-12-01, 09:50 UTC): staging release verified; production NOT released and NOT production-ready.**
+> **Status (2026-12-01): code complete and staging verified. Production NOT released; launch needs the owner steps in [`LAUNCH.md`](LAUNCH.md).**
 > - **Staging:** app Worker `7155508e-3088-4ebf-9b9e-ec58a4c615cf` and cron Worker `4e4a2394-adcb-4efa-b7cd-c61a28e203eb` (both deployed 09:12 UTC), migrations **1–9**.
 > - **Production:** unchanged, `d7defa3b-497f-4c9c-9941-82ac89128ff2` with migrations 1–7.
 > - **Open blockers:** gateway sandbox credentials, a Resend sending domain, the Workers Free plan limits, and the owner pushing to GitHub (§4).
@@ -84,7 +84,7 @@ Daily jobs ran once at 03:57, and every later call correctly skipped them.
 | SSLCommerz / bKash Tokenized / Stripe | ✅ | ✅ | ✅ 19 adapter tests (MOCK) | ❌ **not run: no credentials** (suite ready, reports SKIPPED) | ❌ |
 | Nagad merchant API | ❌ not built (Nagad via SSLCommerz or manual) | — | — | — | — |
 | Email (Resend): templates, retry, exactly-once, delivery webhook | ✅ | ✅ | ✅ (MOCK) | ✅ real sends to Resend **test inboxes** only | ❌ |
-| Maintenance cron (separate Worker, per-job) | ✅ | ✅ | — | ✅ §2 | ❌ needs a cron slot |
+| Maintenance cron (staging: separate cron Worker; production: GitHub Actions hourly scheduler, no cron slot needed) | ✅ | ✅ | — | ✅ §2 | ❌ off until the owner sets `PRODUCTION_CRON_SECRET` |
 | Shopping assistant (catalogue, categories, prices; Bangla/Banglish/English) | ✅ | ✅ 28 tests | — | ✅ live staging catalogue | old version only |
 | Environment separation + secret scanning | ✅ | ✅ | — | ✅ | ✅ |
 
@@ -103,12 +103,12 @@ Daily jobs ran once at 03:57, and every later call correctly skipped them.
 | --- | --- | --- |
 | 1 | **Payment sandbox credentials** (none exist) | Create sandbox accounts and provide, as **staging** Worker secrets and in `.env.staging`: **SSLCommerz** `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`. **bKash** `BKASH_APP_KEY`, `BKASH_APP_SECRET`, `BKASH_USERNAME`, `BKASH_PASSWORD`. **Stripe** `STRIPE_SECRET_KEY` (`sk_test_…`), plus `STRIPE_WEBHOOK_SECRET` from a test-mode webhook pointing at `…/api/payments/stripe/webhook`. Then follow `docs/PAYMENT_SETUP.md` → *Sandbox checklist*. Live keys come later, for production only. |
 | 2 | **Resend sending domain** (account has 0 domains) | Add and verify a domain in Resend (SPF/DKIM DNS records), then set `EMAIL_FROM` (e.g. `SourceHub <orders@yourdomain>`). Create a Resend webhook → `RESEND_WEBHOOK_SECRET`. Point Supabase Auth SMTP at Resend. **Rotate the Resend API key that was pasted in chat** and set the new one with `wrangler secret put RESEND_API_KEY`. See `docs/DEPLOYMENT.md` §5b. |
-| 3 | **Cloudflare Workers Free plan** | (a) Occasional Error 1102 (CPU limit) under sustained load. (b) All 5 Cron Trigger slots are used, 4 by other projects, so production's cron Worker cannot be scheduled. **Workers Paid** fixes both, or free a cron slot. |
+| 3 | **Cloudflare Workers Free plan — launch-critical** | Pages use 20–420 ms of CPU against the Free limit of 10 ms. A single short `launch:verify` run on staging needed 9 retries for Error 1102/503 pages. **Upgrade to Workers Paid.** (Production maintenance no longer needs a Cron Trigger slot: `.github/workflows/maintenance.yml`.) |
 | 4 | **GitHub push** | Push `main` (all commits after `a0bcc0e`) with your own credentials, then confirm the Actions run is green |
 | 5 | **Production migrations 8 + 9** | Follow `docs/PRODUCTION_MIGRATION.md`: `--dry-run` first, backup, then apply with `--confirm-production`, then deploy at once. Needs the production DB connection string in the shell only. |
 | 6 | Credential revocations (GitHub PAT, Supabase PAT, old Cloudflare/R2 keys) | Already planned by the owner. These credentials are not used by any build or integration. |
 | 7 | CI deploy secret `CLOUDFLARE_API_TOKEN` + per-environment variables | Only for deploys from GitHub Actions |
-| 8 | Test data (DEMO products and reviews, `WELCOME10`, test accounts) | Remove before launch |
+| 8 | Demo/test data. **Every current product is a DEMO product.** | Add real products, then run `npm run launch:cleanup` (dry run first). It refuses to empty the store and refuses if a real customer used a demo product. Tested in `tests/db/launch-cleanup.test.ts`. |
 
 ## 5. Production release procedure (owner approval required)
 
@@ -122,7 +122,7 @@ Daily jobs ran once at 03:57, and every later call correctly skipped them.
    - upload;
    - `db-apply --confirm-production=hummczdommcrusxbleog`;
    - `wrangler versions deploy <id>@100%`;
-   - `npm run deploy:cron`.
+   - enable the GitHub maintenance scheduler (`LAUNCH.md` step B10).
 6. Verify:
    - pages return 200 with a nonce CSP;
    - production e2e passes;

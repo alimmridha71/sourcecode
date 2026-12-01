@@ -93,6 +93,8 @@ test.describe("public storefront", () => {
 
   test("security headers are set", async ({ request }) => {
     const res = await request.get("/");
+    // A Cloudflare error page (e.g. 1102, CPU limit) has none of the app's headers: report that as what it is.
+    expect(res.status(), "the app must answer (a 5xx here is the platform, not missing headers)").toBe(200);
     expect(res.headers()["x-content-type-options"]).toBe("nosniff");
     expect(res.headers()["x-frame-options"]).toBe("SAMEORIGIN");
     expect(res.headers()["x-powered-by"]).toBeUndefined();

@@ -58,6 +58,19 @@ describe("maintenance cron Worker (workers/cron)", () => {
     expect(JOBS).toEqual(maintenanceJobs().map((j) => j.name));
   });
 
+  it("the GitHub Actions production scheduler runs the same jobs, hourly, per job, and is off until configured", async () => {
+    const { maintenanceJobs } = await import("@/lib/maintenance/jobs");
+    const wf = readFileSync(".github/workflows/maintenance.yml", "utf8");
+    const jobs = /JOBS="([a-z_ ]+)"/.exec(wf)?.[1].split(" ");
+    expect(jobs).toEqual(maintenanceJobs().map((j) => j.name));
+    expect(wf).toMatch(/cron: "17 \* \* \* \*"/);
+    expect(wf).toMatch(/api\/cron\/maintenance\?job=\$job/);
+    expect(wf).toMatch(/if \[ -z "\$CRON_SECRET" \] \|\| \[ -z "\$APP_URL" \]; then[\s\S]*exit 0/);
+    expect(wf).toMatch(/permissions:\s*\n\s*contents: read/);
+    const { parse } = await import("yaml");
+    expect(parse(wf).on.schedule[0].cron).toBe("17 * * * *");
+  });
+
   it("scheduled: one POST per job through the binding, in order; a failing job does not stop the rest", async () => {
     const mod = await import("../../workers/cron/index.mjs");
     const calls: Request[] = [];

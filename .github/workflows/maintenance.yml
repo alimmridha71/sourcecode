@@ -1,0 +1,51 @@
+# Hourly maintenance for PRODUCTION without using a Cloudflare Cron Trigger slot.
+#
+# It calls the app's protected route once per job: POST /api/cron/maintenance?job=<name>, with
+# Authorization: Bearer <CRON_SECRET>. The app records every run in maintenance_runs and runs each job
+# once per hour/day, so a duplicate trigger (this workflow plus a cron Worker, or a manual run) is
+# harmless: the second call is skipped.
+#
+# Enable it: Settings → Secrets and variables → Actions:
+#   - secret   PRODUCTION_CRON_SECRET = the production Worker's CRON_SECRET
+#   - variable PRODUCTION_APP_URL     = https://sourcehub.flixbangla.workers.dev (or the custom domain)
+# Until both are set, every run exits immediately and does nothing.
+name: Maintenance (production)
+
+on:
+  schedule:
+    - cron: "17 * * * *" # UTC; GitHub may start scheduled runs a few minutes late
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maintenance-production
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Run maintenance jobs (one request per job)
+        env:
+          CRON_SECRET: ${{ secrets.PRODUCTION_CRON_SECRET }}
+          APP_URL: ${{ vars.PRODUCTION_APP_URL }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$APP_URL" ]; then
+            echo "PRODUCTION_CRON_SECRET / PRODUCTION_APP_URL not set: maintenance scheduler is disabled."
+            exit 0
+          fi
+          # Must match src/lib/maintenance/jobs.ts (checked by tests/unit/worker-entry.test.ts).
+          JOBS="expire_access cancel_stale_orders stale_leads membership_reminders purge_rate_limits payment_review_digest retry_failed_emails lead_webhooks"
+          failed=0
+          for job in $JOBS; do
+            code=$(curl -sS -o out.json -w "%{http_code}" --max-time 60 --retry 2 --retry-delay 10 \
+              -X POST -H "Authorization: Bearer $CRON_SECRET" "${APP_URL%/}/api/cron/maintenance?job=$job" || echo 000)
+            status=$(node -e 'try{const j=require("./out.json");console.log(j.outcomes?.[0]?.status??j.error??"?")}catch{console.log("?")}')
+            echo "$job: HTTP $code, $status"
+            if [ "$code" != "200" ]; then failed=$((failed+1)); fi
+          done
+          rm -f out.json
+          if [ "$failed" -gt 0 ]; then echo "::error::$failed maintenance job(s) failed (see maintenance_runs; failed jobs retry next hour)"; exit 1; fi
