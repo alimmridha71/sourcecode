@@ -14,7 +14,7 @@ export async function loadKnowledge(): Promise<Knowledge> {
     getPlans(),
     createPublicClient()
       .from("products")
-      .select("slug, title, short_description, effective_price, regular_price, tech_stack, membership_eligible, categories(name)")
+      .select("slug, title, short_description, effective_price, regular_price, tech_stack, membership_eligible, categories(name, slug)")
       .eq("status", "published")
       .order("sales_count", { ascending: false })
       .limit(300),
@@ -29,6 +29,7 @@ export async function loadKnowledge(): Promise<Knowledge> {
       slug: r.slug,
       title: r.title,
       category: r.categories?.name ?? null,
+      categorySlug: r.categories?.slug ?? null,
       price: Number(r.effective_price ?? r.regular_price),
       regular: Number(r.regular_price),
       tech: r.tech_stack,

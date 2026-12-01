@@ -8,6 +8,8 @@ export type KbProduct = {
   slug: string;
   title: string;
   category: string | null;
+  /** Category page slug (/categories/<slug>), when the product has a category. */
+  categorySlug?: string | null;
   price: number;
   regular: number;
   tech: string[];
@@ -37,7 +39,12 @@ const STOP = new Set(
     "dao den din daw dew bolo bolen bolun bujhi bujhao bujhai lagbe lage chai chaai korbo korte kori koren kore hobe hoy hoi jabe pabo pai pawa paoa",
     "kothay kothai kobe keno jonno jnno theke diye dia niye nia sathe moto valo bhalo vai bhai apu sir vaiya plz pls",
     "bangla bangle banglay bengali english inglish ingreji engliash",
+    // Common Banglish spellings of "ache" (have), "dekhao" (show), "bechen" (sell).
+    "ace acey asay achay ashe aache ache achen asen kiki dekhao dekhan dekhai dekhte bechen becho bikri sell sells thx dhonnobad dhonnobaad donnobad ধন্যবাদ",
+    // Generic catalogue words: on their own they ask for the catalogue, not for a specific product.
+    "product products prodakt prodak produkt prduct item items jinis jinish list catalog catalogue collection source code sourcecode script scripts available availability category categories catagory",
     "কি কী কোন কোনো আছে নাই নেই আমার আমি আপনি আপনার টা টি তে এর এ আর ও বা কিভাবে কীভাবে কত দাম টাকা দাও দেন দিন বলো বলেন বলুন লাগবে চাই করবো করতে হবে পাবো কোথায় কেন জন্য থেকে দিয়ে সাথে মতো ভালো ভাই বাংলা বাংলায় ইংরেজি",
+    "প্রোডাক্ট প্রডাক্ট পণ্য জিনিস তালিকা লিস্ট সোর্স কোড দেখাও দেখান বিক্রি স্ক্রিপ্ট ক্যাটাগরি ক্যাটেগরি বিভাগ",
   ]
     .join(" ")
     .split(" "),
@@ -94,7 +101,7 @@ const SYNONYMS: Record<string, string[]> = {
 };
 
 const BANGLISH = new Set(
-  "ache ase achhe asey nai nei amar ami apni apnar apnader tumi koto dam daam kivabe kibhabe kemne kemon kinbo kinte kinle dao den din daw bolo bolen bolun lagbe chai chaai korbo korte kori hobe jabe pabo kothay kobe keno jonno theke diye valo bhalo vai bhai apu taka ki kono ta ti er ar sobcheye kom beshi sosta sasta".split(" "),
+  "ache ase ace acey asay achay ashe aache achen asen dekhao dekhan bechen dhonnobad dhonnobaad donnobad achhe asey nai nei amar ami apni apnar apnader tumi koto dam daam kivabe kibhabe kemne kemon kinbo kinte kinle dao den din daw bolo bolen bolun lagbe chai chaai korbo korte kori hobe jabe pabo kothay kobe keno jonno theke diye valo bhalo vai bhai apu taka ki kono ta ti er ar sobcheye kom beshi sosta sasta".split(" "),
 );
 
 function norm(s: string) {
@@ -109,6 +116,8 @@ function rawTokens(s: string) {
     .replace(/ই-কমার্স/g, "ইকমার্স")
     // \p{M} keeps Bangla vowel signs (া ি ে …) inside words.
     .split(/[^\p{L}\p{M}\p{N}.+#]+/u)
+    // Sentence dots ("scripts.") are not part of the word; inner dots ("next.js") are.
+    .map((t) => t.replace(/^\.+|\.+$/g, ""))
     .filter(Boolean);
 }
 
@@ -169,9 +178,15 @@ function bestFaq(faqs: KbFaq[], q: string[]) {
   return best?.f ?? null;
 }
 
+/** The product's own short description (from the database), on one line, trimmed. */
+function shortDesc(p: KbProduct) {
+  const d = p.short.replace(/\s+/g, " ").trim();
+  return d ? `\n  ${d.length > 90 ? `${d.slice(0, 87).trimEnd()}…` : d}` : "";
+}
+
 function productLine(p: KbProduct, lang: Lang) {
-  if (lang === "bn") return `• ${p.title} — ${money(p.price)}${p.regular > p.price ? ` (আগে ${money(p.regular)})` : ""}${p.membership ? ", মেম্বারশিপে ফ্রি" : ""}\n  /products/${p.slug}`;
-  return `• ${p.title} — ${money(p.price)}${p.regular > p.price ? ` (was ${money(p.regular)})` : ""}${p.membership ? ", included in membership" : ""}\n  /products/${p.slug}`;
+  if (lang === "bn") return `• ${p.title} — ${money(p.price)}${p.regular > p.price ? ` (আগে ${money(p.regular)})` : ""}${p.membership ? ", মেম্বারশিপে ফ্রি" : ""}${shortDesc(p)}\n  /products/${p.slug}`;
+  return `• ${p.title} — ${money(p.price)}${p.regular > p.price ? ` (was ${money(p.regular)})` : ""}${p.membership ? ", included in membership" : ""}${shortDesc(p)}\n  /products/${p.slug}`;
 }
 
 function intervalLabel(i: string, lang: Lang) {
@@ -213,6 +228,24 @@ function priceOverview(kb: Knowledge, lang: Lang) {
     return `আমাদের প্রোডাক্টের দাম ${range}।${lifetime ? ` সব প্রোডাক্ট একসাথে চাইলে ${lifetime.name}: ${money(lifetime.price)} (একবারই পেমেন্ট)।` : ""}\nকোন প্রোডাক্টের দাম জানতে চান? নাম বা ধরন লিখুন। সব প্রোডাক্ট: /products`;
   }
   return `Our products cost ${range}.${lifetime ? ` To get everything, ${lifetime.name} is ${money(lifetime.price)} (one-time).` : ""}\nWhich product are you interested in? All products: /products`;
+}
+
+/** "What products do you have?" — how many, which categories, a few examples, and where to browse. */
+function catalogueOverview(kb: Knowledge, lang: Lang) {
+  const bn = lang === "bn";
+  if (!kb.products.length) return bn ? "এই মুহূর্তে কোনো প্রোডাক্ট নেই। শিগগিরই আসছে! /products" : "No products are listed right now. Check back soon: /products";
+  const counts = new Map<string, number>();
+  for (const p of kb.products) if (p.category) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
+  const all = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const shown = all.slice(0, 5).map(([c, n]) => (n > 1 ? `${c} (${n})` : c));
+  const rest = all.length - shown.length;
+  const examples = kb.products.slice(0, 3).map((p) => productLine(p, lang)).join("\n");
+  if (bn) {
+    const catLine = all.length ? `\nক্যাটাগরি: ${shown.join(", ")}${rest > 0 ? ` ও আরও ${rest}টি` : ""}` : "";
+    return `আমাদের কাছে মোট ${kb.products.length}টি প্রোডাক্ট আছে।${catLine}\n\nকয়েকটি প্রোডাক্ট:\n${examples}\n\nকোন ধরনের খুঁজছেন লিখুন (যেমন "ই-কমার্স", "WordPress", "মোবাইল অ্যাপ")।\nসব প্রোডাক্ট: /products · ক্যাটাগরি: /categories`;
+  }
+  const catLine = all.length ? `\nCategories: ${shown.join(", ")}${rest > 0 ? ` and ${rest} more` : ""}` : "";
+  return `We have ${kb.products.length} products.${catLine}\n\nA few of them:\n${examples}\n\nTell me what you need (e.g. "e-commerce", "WordPress", "mobile app").\nAll products: /products · Categories: /categories`;
 }
 
 /** The message's own language; a neutral message (e.g. just "laravel") keeps the language the customer chose earlier. */
@@ -270,6 +303,34 @@ function answer(question: string, kb: Knowledge, lang: Lang): string {
     return `${bn ? "আমাদের সাথে যোগাযোগ করুন:" : "You can reach us via:"}\n${ways.join("\n")}`;
   }
 
+  // Category search ("WordPress theme আছে?", "ecommerce category"): one category matches and no product is named.
+  // A word only "names a product" if it is in a title but in no category name ("theme" is a category word).
+  const namesSpecificProduct = q.some(
+    (t) => norm(t).length > 2 && kb.products.some((p) => norm(p.title).includes(norm(t))) && !kb.products.some((p) => p.category && norm(p.category).includes(norm(t))),
+  );
+  if (!namesSpecificProduct && q.length) {
+    const cats = new Map<string, { slug: string | null; items: KbProduct[] }>();
+    for (const p of kb.products) {
+      if (!p.category) continue;
+      const c = cats.get(p.category) ?? { slug: p.categorySlug ?? null, items: [] };
+      c.items.push(p);
+      cats.set(p.category, c);
+    }
+    // Score each category by how many of the words it contains ("wordpress theme" → WordPress Themes beats WordPress Plugins).
+    const scored = [...cats.entries()]
+      .map(([name, c]) => ({ name, c, s: q.filter((t) => norm(t).length > 2 && norm(name).includes(norm(t))).length }))
+      .filter((x) => x.s > 0)
+      .sort((a, b) => b.s - a.s);
+    if (scored.length && (scored.length === 1 || scored[0].s > scored[1].s)) {
+      const { name, c } = scored[0];
+      const lines = c.items.slice(0, 5).map((p) => productLine(p, lang)).join("\n");
+      const more = c.slug ? `/categories/${c.slug}` : "/products";
+      return bn
+        ? `"${name}" ক্যাটাগরিতে ${c.items.length}টি প্রোডাক্ট আছে:\n${lines}\n\nসবগুলো দেখুন: ${more}`
+        : `We have ${c.items.length} product${c.items.length === 1 ? "" : "s"} in "${name}":\n${lines}\n\nSee all: ${more}`;
+    }
+  }
+
   const cheapest = has(raw, ["cheap", "lowest", "sasta", "sosta", "kom dam", "sobcheye kom", "সস্তা", "কম দাম", "সবচেয়ে কম"]);
   let ranked = kb.products
     .map((p) => ({ p, s: scoreProduct(p, q) }))
@@ -283,6 +344,14 @@ function answer(question: string, kb: Knowledge, lang: Lang): string {
 
   const faq = bestFaq(kb.faqs, q);
   if (faq && !bn) return faq.answer;
+
+  // Nothing specific asked ("ki ki product ache?", "what do you sell?", "কি কি আছে?"): show the catalogue.
+  if (q.length === 0) {
+    if (hasWord(raw, ["thanks", "thank", "thx", "dhonnobad", "dhonnobaad", "donnobad"]) || has(raw, ["ধন্যবাদ"])) {
+      return bn ? "আপনাকেও ধন্যবাদ! আর কিছু জানতে চাইলে লিখুন।" : "You're welcome! Ask me anything else any time.";
+    }
+    return catalogueOverview(kb, lang);
+  }
 
   return bn
     ? `দুঃখিত, এটা ঠিক খুঁজে পাইনি। প্রোডাক্টের ধরন বা টেকনোলজি লিখুন, যেমন "ই-কমার্স ওয়েবসাইট", "Laravel", "WordPress", "মোবাইল অ্যাপ"। সব প্রোডাক্ট: /products`
