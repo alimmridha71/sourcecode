@@ -20,6 +20,7 @@ export default defineConfig({
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
+    { name: "tablet", use: { ...devices["Galaxy Tab S4"] } },
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined

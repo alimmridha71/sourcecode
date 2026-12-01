@@ -97,6 +97,12 @@ test.describe("public storefront", () => {
 
   test("robots.txt blocks private areas", async ({ request }) => {
     const body = await (await request.get("/robots.txt")).text();
+    // Staging/preview builds (NEXT_PUBLIC_ALLOW_INDEXING=false) block everything, which also covers the private areas.
+    if (/^Disallow: \/\s*$/m.test(body)) {
+      const home = await (await request.get("/")).text();
+      expect(home).toMatch(/<meta name="robots" content="noindex/);
+      return;
+    }
     expect(body).toContain("Disallow: /admin");
     expect(body).toContain("Disallow: /account");
   });

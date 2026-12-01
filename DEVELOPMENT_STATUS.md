@@ -1,8 +1,25 @@
 # Development status — SourceHub
 
-_Last reconciled with the live systems: 2026-11-30. Read-only checks: Cloudflare deployments, Supabase key status and migration tables, GitHub Actions. See `RELEASE_READINESS.md` for the release plan._
+_Last reconciled with the live systems: 2026-12-01. Read-only checks: Cloudflare deployments, Supabase key status and migration tables, GitHub Actions. See `RELEASE_READINESS.md` for the release plan._
 
-**The marketplace is NOT production-ready.** Production runs an older app version. The latest marketplace code (security patch + migration 8) runs only on staging. Payments, email and a custom domain are not set up.
+**The marketplace is NOT production-ready.** Production runs an older app version. The complete marketplace (migrations 1–9, email, hourly maintenance) runs only on staging. Gateway sandboxes, a Resend sending domain and a custom domain are not set up.
+
+## Added on 2026-12-01 (on staging, not in production)
+
+- **Environment separation.** `config/environments.mjs` is the single source of truth. The build guard:
+  - rejects non-allowlisted `NEXT_PUBLIC_*` variables;
+  - rejects the other environment's Supabase project;
+  - rejects a secret key in a public variable;
+  - rejects a foreign app URL;
+  - rejects data cached by an earlier build;
+  - restores held `.env` files after a crash.
+
+  `check-worker-secrets.mjs` runs before every deploy.
+- **CI.** Least-privilege permissions; manual deploys to staging or production with typed confirmation and per-environment variables.
+- **Email.** Sender validation, Resend idempotency keys, 3 in-place retries, an exactly-once dedupe key per business event, delivery/bounce webhook (`/api/email/webhook`, Svix-signed), and a setup check plus cron log in Admin → Emails. New templates: ticket created, admin new ticket, payment-review digest, maintenance failure.
+- **Scheduled maintenance.** Cloudflare Cron Trigger (hourly), 8 jobs, a `maintenance_runs` log, once per period, 3 attempts then an admin alert. Destructive lead purge is opt-in.
+- **SEO.** `NEXT_PUBLIC_ALLOW_INDEXING`: staging is noindex with robots disallow-all. Canonical on the homepage only; `/reviews` added to the sitemap.
+- **Migration 9.** `20261201000009_email_and_maintenance.sql` (staging only), with a rollback script.
 
 ## Current state at a glance
 
@@ -28,7 +45,17 @@ Contact settings on production were set by the owner on 2026-11-30 (support emai
 
 **Latency:** the production Supabase project is in Sydney. Singapore (like staging) is faster for Bangladesh.
 
-## Latest verification (2026-11-30)
+## Latest verification (2026-12-01)
+
+See `TEST_REPORT.md` → *Latest run*. Summary:
+- unit + DB 215/215;
+- local e2e on desktop, mobile and tablet (102 tests, all passing after two test fixes);
+- staging e2e 100/102 (the 2 failures were Cloudflare 1102);
+- staging integration 15/15, including real Resend;
+- staging UI journeys 10/10;
+- gateway sandboxes not run (no credentials).
+
+## Earlier verification (2026-11-30)
 
 typecheck ✅ · lint ✅ · `npm test` **168 / 168** · `npm run build` ✅ · `npm run test:e2e` **68 / 68** · `npm run cf:build`, `cf:build:clean`, `cf:build:staging` ✅ (no bundled variables, secret scan clean). Staging: e2e against the deployed Worker **68 / 68**, payments **8 / 8**, real-R2 UI journeys **13 / 13** (all re-run after the staging key rotation). Details: `STAGING_REPORT.md`, `TEST_REPORT.md`.
 

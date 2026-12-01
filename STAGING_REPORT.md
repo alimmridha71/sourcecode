@@ -1,19 +1,53 @@
 # Staging release verification — SourceHub
 
-_Last reconciled: 2026-11-30. Every result below comes from an actual run; anything not run is listed as not run._
+_Last reconciled: 2026-12-01. Every result below comes from an actual run; anything not run is listed as not run._
 
-## Current status
+## Current status (2026-12-01)
 
 | | Staging | Production |
 | --- | --- | --- |
-| Worker | `sourcehub-staging`, version `9ae30fb7-f898-4aa4-9064-1756aad8fc14` (marketplace patch) | `sourcehub`, version `d7defa3b-497f-4c9c-9941-82ac89128ff2` (app commit `715bd15`, clean build). **Emergency release completed 2026-11-30.** |
-| Database | `sourcecode-staging` (Singapore): migrations **1–8** | `sourcecode` (Sydney): migrations **1–7**. **Migration 8 NOT applied.** |
-| Supabase legacy keys | Disabled (rotated keys in use) | Disabled; the exposed service-role key is **revoked** |
-| Marketplace security patch | Deployed and tested | **NOT deployed** |
-| Payment gateway sandboxes | **Not tested** (no credentials) | Not configured |
-| Email (Resend), custom domain, daily scheduler | Not configured | Not configured |
+| Worker | `sourcehub-staging`, version `dc6e56cc-83b9-4529-9d7a-b7575ef656d8` (full marketplace, guarded clean build). Rollback point: `d909afec-e611-4fce-8f5b-c9e68fa56421` | `sourcehub`, version `d7defa3b-497f-4c9c-9941-82ac89128ff2` (unchanged) |
+| Database | `sourcecode-staging`: migrations **1–9** (0009 applied 2026-12-01) | `sourcecode`: migrations **1–7** (8 and 9 NOT applied) |
+| Cron Trigger | `17 * * * *` active | not deployed |
+| Email | Resend, real sends with Resend's test sender (`onboarding@resend.dev` → `delivered@resend.dev`). No verified domain. | not configured |
+| Payment gateway sandboxes | **Not tested** (no credentials) | not configured |
 
-The marketplace is **not production-ready**. Release plan: `RELEASE_READINESS.md`.
+The marketplace is **not production-ready**. Blockers: `RELEASE_READINESS.md` §4.
+
+## Release completion run (2026-12-01)
+
+Steps:
+1. Recorded the staging version.
+2. Set the email secrets (from a temporary file, deleted afterwards; values never printed).
+3. Guarded clean build.
+4. Checked the secrets (`npm run check:secrets:staging`: all 5 required present).
+5. Deployed to staging only.
+6. Ran a full regression.
+
+| Check | Result (2026-12-01) |
+| --- | --- |
+| `tsc --noEmit`, `eslint .` | ✅ clean |
+| `npm test` (unit + PGlite DB, 18 files) | ✅ **215 / 215** (one test failed once while the machine was under build load, then passed on every re-run) |
+| `next build` | ✅ |
+| Local e2e (`next start`), desktop + mobile + **tablet** (new) | ✅ 102 tests: 99 passed on the full run; the 3 failures were fixed in the tests (the CSP test got a 90 s budget for six page loads; robots accepts the staging rules) and passed on re-run |
+| `npm run cf:build:staging` (guarded) | ✅ "environment separation verified; secret scan: clean". The first run **failed correctly**: stale production fetch-cache entries from an earlier build. The script now wipes `.next`/`.open-next` first. |
+| Staging smoke | ✅ pages 200, CSP nonce, HSTS, noindex meta, robots `Disallow: /`, sitemap on the staging host only, `/account` + `/admin` → login, cron 401 without/with a wrong secret, Resend webhook 401 on a bad signature |
+| Cron on staging (manual POST with the secret) | ✅ all 8 jobs `ok`; a second call in the same hour: all 8 `skipped` |
+| e2e against the **deployed staging Worker** (3 viewports, 2 workers) | ✅ **100 / 102**. The 2 failures were Cloudflare **Error 1102** pages (CPU limit), not app errors. |
+| Staging integration (`npm run test:staging`: payments, email, maintenance) | ✅ **15 / 15**. Payments use the real staging DB with simulated provider answers. Email: **real Resend** sends, dedupe verified in `email_logs`. Maintenance: real jobs on staging data, idempotent. |
+| Staging UI journeys (`npm run test:staging:ui`, real R2) | ✅ **10 / 10** (one test needed a re-run after a 1102 page). Covers: purchase → admin confirms → exactly one entitlement, signed download, a customer without a purchase gets no link, review moderation, admin features, zero CSP violations. Plus `admin-emails.spec.ts` on the final version: Admin → Emails shows the Resend setup warning and the cron run log (1 / 1). |
+| Payment gateway sandboxes | ❌ **not run**: no SSLCommerz, bKash or Stripe sandbox credentials. 19 adapter tests are **MOCK** (labelled). |
+
+**Performance finding:** the first deploy used a wrapper object as the Worker entry, and it measurably raised per-request CPU. Staging returned Error 1102 on 4–6 of 15 sequential requests. A/B tests on the same build:
+
+| Variant | OK requests |
+| --- | --- |
+| Previous code | 12/12 |
+| Stock OpenNext entry | 15/15 |
+| Wrapper entry | 11/15 |
+| Final entry (`scheduled` attached to OpenNext's handler) | 15/15 sequential, 16/16 across 8 pages |
+
+Under parallel load, Error 1102 can still occur on the current Workers plan (pages use 20–450 ms of CPU). **Workers Paid** is recommended before launch (owner decision; nothing purchased).
 
 ---
 

@@ -18,7 +18,7 @@ for (let i = 0; i < args.length; i++) {
 }
 
 /** Variables that are public by design (in the browser bundle) or not secret at all. */
-const NOT_SECRET = /^(NEXT_PUBLIC_[A-Z0-9_]*|SSLCOMMERZ_SANDBOX|BKASH_SANDBOX|R2_BUCKET_NAME|R2_ENDPOINT|CLOUDFLARE_ACCOUNT_ID|SUPABASE_STAGING_PROJECT_REF|E2E_.*_EMAIL|STAGING_.*_EMAIL|STAGING_.*_ID)$/;
+const NOT_SECRET = /^(NEXT_PUBLIC_[A-Z0-9_]*|SSLCOMMERZ_SANDBOX|BKASH_SANDBOX|R2_BUCKET_NAME|R2_ENDPOINT|CLOUDFLARE_ACCOUNT_ID|SUPABASE_STAGING_PROJECT_REF|E2E_.*_EMAIL|STAGING_.*_EMAIL|STAGING_.*_ID|EMAIL_FROM|ADMIN_NOTIFICATION_EMAIL)$/; // sender/recipient addresses are public, not secrets
 
 const known = new Map(); // name -> value
 function loadEnv(file, prefix) {

@@ -84,7 +84,7 @@ export const refundOrderAction = adminAction(async (admin, fd) => {
   const { data: res, error } = await db.rpc("mark_order_refunded", { p_order_id: o.id, p_amount: amount, p_actor: admin.id, p_reason: reason });
   if (error) return { error: error.message };
   await db.from("payment_events").insert({ provider: pay.provider, event_id: `refund:${o.id}:${Date.now()}`, event_type: "refund", payment_id: pay.id, order_id: o.id, payload: { amount, reason, providerRef, recordOnly } as Json, processed: true, processed_at: new Date().toISOString() });
-  await safeSend(o.customer_email, { template: "refund_confirmation", data: { name: o.customer_name, orderNumber: o.order_number, amount: formatMoney(amount, o.currency as Currency) } });
+  await safeSend(o.customer_email, { template: "refund_confirmation", data: { name: o.customer_name, orderNumber: o.order_number, amount: formatMoney(amount, o.currency as Currency) } }, `refund_confirmation:${o.id}:${(res as { refunded_amount?: number } | null)?.refunded_amount ?? amount}`);
   revalidatePath(`/admin/orders/${o.id}`);
   return { ok: true, message: `Refund recorded (${(res as { status?: string })?.status}).` };
 });
@@ -177,7 +177,7 @@ export const rejectManualPaymentAction = adminAction(async (admin, fd) => {
   await db.from("orders").update({ status: "failed" }).eq("id", p.order_id).eq("status", "pending");
   await audit(admin.id, "payment.manual_wallet_rejected", "order", p.order_id, { provider: p.provider, trx: p.provider_txn_id, reason });
   if (p.orders) {
-    await safeSend(p.orders.customer_email, { template: "payment_rejected", data: { name: p.orders.customer_name, orderNumber: p.orders.order_number, reason, url: `${appUrl()}/account/support/new` } });
+    await safeSend(p.orders.customer_email, { template: "payment_rejected", data: { name: p.orders.customer_name, orderNumber: p.orders.order_number, reason, url: `${appUrl()}/account/support/new` } }, `payment_rejected:${p.id}`);
   }
   revalidatePath(`/admin/orders/${p.order_id}`);
   return { ok: true, message: "Payment rejected and the customer was notified." };

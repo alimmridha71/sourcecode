@@ -1,25 +1,23 @@
 # Deployment — Cloudflare Workers (OpenNext)
 
-> **Status summary (2026-11-30):** The production emergency release was completed on 2026-11-30: the production Worker runs clean build version `d7defa3b`, the exposed legacy Supabase keys are revoked (legacy keys disabled), and the test passwords have been rotated. Migration 8 is **not applied** to production, and the latest marketplace security patch is **not deployed**. Staging remains separately deployed (`sourcehub-staging`, migrations 1–8). Still open: payment gateway sandbox testing (incomplete); Resend and custom domain (not configured); owner-only GitHub/Supabase/Cloudflare/R2 credential revocations (pending); daily maintenance scheduler (not configured); CI deploy token `CLOUDFLARE_API_TOKEN` (missing).
+> **Status (2026-12-01):** Staging runs the complete marketplace (`dc6e56cc`, migrations 1–9, hourly cron, Resend test email). Production is unchanged (`d7defa3b`, migrations 1–7). Production release blockers: `RELEASE_READINESS.md`.
 
 The app is deployed as a Cloudflare Worker using `@opennextjs/cloudflare`. Configuration lives in `wrangler.jsonc` and `open-next.config.ts`.
 
 > **Windows:** all build scripts (`npm run cf:build`, `cf:build:clean`, `cf:build:staging`, `deploy`, `deploy:staging`) go through `scripts/cf-build-clean.mjs`, which applies the symlink workaround on Windows. They work without Developer Mode (verified 2026-11-30). Running `opennextjs-cloudflare build` directly is not supported (see "Security rules").
 
-## Current deployment state (verified 2026-11-30)
+## Current deployment state (verified 2026-12-01)
 
 | | Production | Staging |
 | --- | --- | --- |
 | Worker | `sourcehub` → https://sourcehub.flixbangla.workers.dev | `sourcehub-staging` → https://sourcehub-staging.flixbangla.workers.dev |
-| Live version | `d7defa3b-497f-4c9c-9941-82ac89128ff2` — app commit `715bd15`, clean build, rotated secrets (emergency release completed 2026-11-30) | `9ae30fb7-f898-4aa4-9064-1756aad8fc14` — marketplace security patch |
-| Supabase | `sourcecode` (Sydney), migrations 1–7 (**migration 8 not applied**), legacy keys disabled | `sourcecode-staging` (Singapore), migrations 1–8, legacy keys disabled |
+| Live version | `d7defa3b-497f-4c9c-9941-82ac89128ff2` (app commit `715bd15`) | `dc6e56cc-83b9-4529-9d7a-b7575ef656d8` (full marketplace); rollback `d909afec-…` |
+| Supabase | `sourcecode`, migrations 1–7 (**8 and 9 not applied**) | `sourcecode-staging`, migrations 1–9 |
 | R2 bucket (binding `FILES`) | `sourcecode` (private) | `sourcecode-staging` (private) |
-| Rate limiter `EDGE_LIMITER` | namespace 2001 — in config, **not yet deployed** (ships with the marketplace release) | namespace 2002, deployed |
+| Cron Trigger (`17 * * * *`) | not deployed (ships with the marketplace release) | **active** |
+| Email | not configured | Resend, test sender `onboarding@resend.dev` only |
 | Custom domain | none | none |
-| Scheduler for `/api/cron/maintenance` | **not configured** | not configured |
-| CI deploy | manual only; **blocked: `CLOUDFLARE_API_TOKEN` secret missing** | — (deployed from a local machine) |
-
-The latest marketplace code is **not** in production. See `RELEASE_READINESS.md`.
+| CI deploy | manual, needs `CLOUDFLARE_API_TOKEN` (missing) | manual, same |
 
 ## 1. Prerequisites
 
@@ -181,29 +179,58 @@ npm ci
 npm run typecheck && npm run lint && npm test
 npm run deploy              # clean production build (no .env files, secret scan) && deploy — production needs owner approval
 npm run deploy:staging      # clean staging build && deploy to sourcehub-staging
-npm run preview             # clean build + local Workers runtime (needs workerd; run `npm install-scripts approve workerd` if install scripts were blocked)
 ```
 
-## 5. Custom domain
+## 5. Custom domain (prepared, not configured)
 
-In `wrangler.jsonc`, add:
+Nothing is bought or changed by the code. The working `*.workers.dev` addresses stay as they are until the owner adds a domain.
 
-```jsonc
-"routes": [{ "pattern": "shop.example.com", "custom_domain": true }]
-```
+1. Add the domain to Cloudflare (a zone on this account), or point its nameservers at Cloudflare.
+2. In `wrangler.jsonc`, add the route. Use the top level for production, `env.staging` for staging (e.g. `staging.example.com`):
+   ```jsonc
+   "routes": [{ "pattern": "shop.example.com", "custom_domain": true }]
+   ```
+3. Allow the URL in the build guard: add `https://shop.example.com` to `appUrls` in `config/environments.mjs`, or set `SOURCEHUB_EXTRA_APP_URLS` for a one-off build.
+4. Set `NEXT_PUBLIC_APP_URL` to the new URL (the env file / CI variable, and `vars` in `wrangler.jsonc`), then rebuild and deploy. The URL is inlined at build time.
+5. Update the Supabase Auth Site URL and redirect URLs (`https://shop.example.com/auth/callback`), the Google OAuth redirect (if used), the gateway callback/IPN URLs and the Stripe webhook endpoint.
+6. Verify: canonical links and `sitemap.xml` use the new host, login works, and `/robots.txt` shows the production rules (`NEXT_PUBLIC_ALLOW_INDEXING=true` on production only).
 
-Then rebuild and redeploy (the URL is inlined at build time), and update `NEXT_PUBLIC_APP_URL` (in `wrangler.jsonc` vars and the Worker secret/build input), the Supabase Auth Site URL and redirect URLs, and the payment-gateway callback URLs. No R2 CORS is needed: uploads and downloads go through the Worker. **Not configured yet** — there is no domain on the Cloudflare account.
+No R2 CORS is needed, because uploads and downloads go through the Worker.
 
-## 6. Scheduled maintenance
+## 5b. Email (Resend)
 
-`POST /api/cron/maintenance` with `Authorization: Bearer $CRON_SECRET` does four things:
+1. In Resend, **add and verify a sending domain** (DNS records: SPF, DKIM, and optionally DMARC). Without it, only `onboarding@resend.dev` can send, and only to the account owner or Resend's test inboxes. That is how staging runs now.
+2. Worker secrets (`--env staging` for staging):
+   - `RESEND_API_KEY`
+   - `EMAIL_FROM`, e.g. `SourceHub <orders@shop.example.com>`. Free-mail senders (gmail, outlook, …) are rejected by the app.
+   - `ADMIN_NOTIFICATION_EMAIL`
+3. Delivery tracking: in Resend → Webhooks, add `https://<host>/api/email/webhook` for the `email.delivered`, `email.bounced`, `email.complained` and `email.delivery_delayed` events. Set its signing secret as `RESEND_WEBHOOK_SECRET`. Requests with a bad signature get 401.
+4. Supabase Auth emails (sign-up confirmation, password reset): Supabase → Authentication → SMTP → host `smtp.resend.com`, port 465, user `resend`, password = a Resend API key, sender = the verified domain.
+5. Check: **Admin → Emails** shows the setup check (domain verified?) and the delivery log. Failed sends are retried 3 times immediately and again hourly by the maintenance job. Each business event has a dedupe key, so one event never sends two emails.
 
-- expires memberships and time-limited entitlements
-- emails "membership expiring" reminders 3 days ahead
-- auto-cancels orders left unpaid for 48 hours (a payment that arrives later goes to the payment review queue — it never grants access to a cancelled order)
-- sends quiet incomplete-order leads to the n8n/Make webhook, if one is set
+## 6. Scheduled maintenance (Cloudflare Cron Trigger)
 
-Call it once a day from any scheduler: a separate Cloudflare Worker with a Cron Trigger, GitHub Actions `schedule:`, or an uptime pinger. Download checks never depend on this job, because they compare expiry dates live. **Not configured yet** on production or staging (`CRON_SECRET` is set on both Workers).
+`wrangler.jsonc` sets `"main": "custom-worker.mjs"` and `"triggers": { "crons": ["17 * * * *"] }` (hourly at :17 UTC, for both environments).
+
+The `scheduled` handler in `custom-worker.mjs` calls the app's own `POST /api/cron/maintenance` with `CRON_SECRET`. It is attached to OpenNext's handler object rather than a wrapper: a wrapper object measurably raised per-request CPU and caused Error 1102 on staging.
+
+| Job | Period | What it does |
+| --- | --- | --- |
+| `expire_access` | hourly | Expires memberships and time-limited entitlements |
+| `cancel_stale_orders` | hourly | Cancels orders unpaid for 48 h; a later payment goes to the review queue |
+| `stale_leads` | daily | Marks incomplete-order leads quiet for 30 days as lost. **Deleting** old leads happens only if `MAINTENANCE_PURGE_LEADS_DAYS` (≥ 90) is set. |
+| `membership_reminders` | daily | Sends a "membership expiring" email 3 days ahead, once per membership and date |
+| `purge_rate_limits` | daily | Removes rate-limit rows older than a day |
+| `payment_review_digest` | daily | Emails the admin when payments wait for review |
+| `retry_failed_emails` | hourly | Retries failed emails |
+| `lead_webhooks` | hourly | Sends quiet leads to the n8n/Make webhook, if one is set |
+
+- Each job runs **once per period**: a `maintenance_runs` row is claimed per job + hour/day, and a second call in the same period is skipped.
+- A failed job retries on the next tick, up to 3 attempts. After the final failure it sends one admin alert.
+- A failed job never stops the others.
+- Download checks never depend on this job, because they compare expiry dates live.
+- Manual run: `curl -X POST https://<host>/api/cron/maintenance -H "Authorization: Bearer $CRON_SECRET"`.
+- Monitoring: the `maintenance_runs` table (admins can read it) and `npx wrangler tail [--env staging]`.
 
 ## 7. After deploying
 

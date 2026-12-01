@@ -38,16 +38,21 @@ Without Supabase credentials the app still runs, but in a clearly labelled **set
 | `npm run build` | Production Next.js build |
 | `npm run typecheck` / `npm run lint` | TypeScript / ESLint |
 | `npm test` | Vitest: unit tests + database tests (real migrations on PGlite) |
-| `npm run test:e2e` | Playwright end-to-end tests (desktop + mobile) |
+| `npm run test:e2e` | Playwright end-to-end tests (desktop, mobile, tablet) |
+| `npm run test:staging` / `test:staging:ui` | Real staging integration tests (payments flow, Resend email, maintenance) / staging UI journeys with real R2 |
 | `npm run db:types` | Regenerate `src/types/database.ts` from the migrations |
 | `npm run cf:build` | Build the Cloudflare Workers bundle without `.env` files + secret scan (any OS) |
-| `npm run deploy:staging` | Clean staging build + deploy to the staging Worker |
+| `npm run cf:build:staging` | Guarded staging build (environment separation + secret scan) |
+| `npm run check:secrets:staging` / `check:secrets:production` | List Worker secret names; fail if a required one is missing |
+| `npm run deploy:staging` | Guarded staging build + secrets check + deploy to the staging Worker |
 | `npm run preview` / `npm run deploy` | Local Workers preview / production deploy (owner approval only — see `RELEASE_READINESS.md`) |
 
 ## Documentation
 
 - [docs/DATABASE_SETUP.md](docs/DATABASE_SETUP.md) — Supabase project, migrations, seed, first admin, Auth settings
-- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — Cloudflare Workers, R2, secrets, custom domain, cron
+- [RELEASE_READINESS.md](RELEASE_READINESS.md) — what is verified where, production blockers, release and rollback procedure
+- [STAGING_REPORT.md](STAGING_REPORT.md) — staging verification results
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — Cloudflare Workers, R2, secrets, custom domain, email (Resend), hourly cron
 - [docs/PAYMENT_SETUP.md](docs/PAYMENT_SETUP.md) — SSLCommerz, bKash, Stripe, Nagad/Rocket notes, testing
 - [docs/SECURITY_CHECKLIST.md](docs/SECURITY_CHECKLIST.md) — controls implemented and the go-live checklist
 - [TEST_REPORT.md](TEST_REPORT.md) — what is tested and the latest results
@@ -59,7 +64,7 @@ Without Supabase credentials the app still runs, but in a clearly labelled **set
 src/
   app/(store)/        storefront, cart, checkout, auth pages, /account dashboard
   app/admin/          admin dashboard
-  app/api/            payments (callbacks/webhooks), downloads, licenses, search, cron
+  app/api/            payments (callbacks/webhooks), downloads, licenses, search, cron, email webhook
   actions/            server actions (auth, cart, checkout, account, admin/*)
   lib/                env, supabase clients, auth guards, pricing, coupons,
                       entitlements, payments/*, cloudflare (R2), email, security
@@ -67,7 +72,10 @@ src/
   emails/             React Email templates
 supabase/migrations/  schema, business functions, RLS policies
 supabase/seed.sql     DEMO catalogue, plans, FAQs, homepage content, settings
-tests/                unit, db (PGlite), e2e (Playwright)
+  lib/maintenance/    scheduled jobs + run tracking (called by the Cron Trigger)
+config/environments.mjs  production/staging definitions used by the build and deploy guards
+custom-worker.mjs     Worker entry: OpenNext app + Cron Trigger handler
+tests/                unit, db (PGlite), e2e (Playwright), staging (real staging services)
 ```
 
 The design draws on the reference site's look (purple-to-magenta gradient, white product cards with a price ribbon, gradient-outlined buttons). All code, copy, demo artwork and branding are original.

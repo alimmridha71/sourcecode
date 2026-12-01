@@ -23,6 +23,7 @@ test.describe("content security policy", () => {
   });
 
   test("Next.js scripts carry the nonce and the app runs with no CSP violations", async ({ page }) => {
+    test.setTimeout(90_000); // six full page loads, each to network idle
     const violations: string[] = [];
     page.on("console", (m) => {
       if (/Content Security Policy/i.test(m.text())) violations.push(m.text());

@@ -16,6 +16,14 @@ const BODY = `Staging review ${Date.now().toString(36)} — works great.`;
 test("review management: verified purchaser reviews, admin approves, edit goes back to moderation", async ({ page }) => {
   const product = (await rest(`products?slug=eq.${SLUG}&select=id`)).body[0].id;
   await rest(`reviews?product_id=eq.${product}&user_id=eq.${env.STAGING_CUSTOMER_ID}`, { method: "DELETE" });
+  // Self-contained: other staging suites reset this customer's entitlement, so make sure the customer is a
+  // verified purchaser (an active purchase entitlement tied to one of their paid orders) before reviewing.
+  const ents = await rest(`entitlements?user_id=eq.${env.STAGING_CUSTOMER_ID}&product_id=eq.${product}&source=eq.purchase&status=eq.active&select=id`);
+  if (!ents.body?.length) {
+    const paid = await rest(`orders?user_id=eq.${env.STAGING_CUSTOMER_ID}&status=eq.paid&select=id&order=created_at.desc&limit=1`);
+    const created = await rest("entitlements", { method: "POST", body: JSON.stringify({ user_id: env.STAGING_CUSTOMER_ID, product_id: product, source: "purchase", order_id: paid.body[0].id }) });
+    expect(created.status).toBe(201);
+  }
 
   await login(page, "STAGING_CUSTOMER");
   await page.goto(`/products/${SLUG}`);

@@ -5,6 +5,8 @@ import { getDictionary, getDisplayCurrency, getLocale } from "@/lib/i18n";
 import { EmptyState } from "@/components/ui/misc";
 import { appUrl } from "@/lib/env";
 
+
+export const metadata = { alternates: { canonical: "/" } };
 export default async function HomePage() {
   const [sections, settings, currency, locale, t] = await Promise.all([getHomepageSections(), getSettings(), getDisplayCurrency(), getLocale(), getDictionary()]);
   const ctx = { currency, usdRate: settings.currency.usd_rate, locale, subscribeLabel: t.subscribe };

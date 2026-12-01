@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
     await mergeGuestCart(data.user.id);
     await createAdminClient().rpc("claim_guest_orders", { p_user: data.user.id });
     if (type === "signup" || type === "email" || sp.get("welcome") === "1") {
-      await safeSend(data.user.email, { template: "welcome", data: { name: (data.user.user_metadata?.full_name as string) || "there", url: `${appUrl()}/account` } });
+      await safeSend(data.user.email, { template: "welcome", data: { name: (data.user.user_metadata?.full_name as string) || "there", url: `${appUrl()}/account` } }, `welcome:${data.user.id}`);
     }
   }
   return NextResponse.redirect(new URL(next, appUrl()));

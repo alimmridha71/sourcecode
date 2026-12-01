@@ -51,7 +51,11 @@ export type EmailTemplate =
   | { template: "admin_order"; data: { orderNumber: string; total: string; customer: string; url: string } }
   | { template: "admin_verify_payment"; data: { orderNumber: string; total: string; customer: string; wallet: string; trxId: string; sender: string; url: string } }
   | { template: "payment_rejected"; data: { name: string; orderNumber: string; reason: string; url: string } }
-  | { template: "admin_payment_review"; data: { orderNumber: string; reason: string; provider: string; url: string } };
+  | { template: "admin_payment_review"; data: { orderNumber: string; reason: string; provider: string; url: string } }
+  | { template: "ticket_created"; data: { name: string; ticketNumber: string; subject: string; url: string } }
+  | { template: "admin_new_ticket"; data: { ticketNumber: string; subject: string; priority: string; customer: string; url: string } }
+  | { template: "admin_payment_review_digest"; data: { open: number; url: string } }
+  | { template: "admin_maintenance_failure"; data: { job: string; runKey: string; error: string; url: string } };
 
 export function renderTemplate(t: EmailTemplate, brandName: string): { subject: string; element: ReactNode } {
   switch (t.template) {
@@ -150,6 +154,47 @@ export function renderTemplate(t: EmailTemplate, brandName: string): { subject: 
             <Text style={p}>Hi {t.data.name}, there is a new reply on ticket {t.data.ticketNumber}:</Text>
             <Text style={{ ...p, backgroundColor: brand.bg, padding: 12, borderRadius: 8 }}>{t.data.message}</Text>
             <Cta href={t.data.url} label="View ticket" />
+          </Layout>
+        ),
+      };
+    case "ticket_created":
+      return {
+        subject: `[${t.data.ticketNumber}] We received your request`,
+        element: (
+          <Layout brandName={brandName} preview="Support ticket received" title="We received your support request">
+            <Text style={p}>Hi {t.data.name}, thanks for contacting us. Your ticket {t.data.ticketNumber} ({t.data.subject}) is open and our team will reply soon.</Text>
+            <Cta href={t.data.url} label="View ticket" />
+          </Layout>
+        ),
+      };
+    case "admin_new_ticket":
+      return {
+        subject: `New support ticket ${t.data.ticketNumber} (${t.data.priority}): ${t.data.subject}`,
+        element: (
+          <Layout brandName={brandName} preview="New support ticket" title="New support ticket">
+            <Text style={p}>{t.data.customer} opened ticket {t.data.ticketNumber} with priority {t.data.priority}: {t.data.subject}</Text>
+            <Cta href={t.data.url} label="Open ticket" />
+          </Layout>
+        ),
+      };
+    case "admin_payment_review_digest":
+      return {
+        subject: `${t.data.open} payment(s) waiting for review`,
+        element: (
+          <Layout brandName={brandName} preview="Payments waiting for review" title="Payments waiting for review">
+            <Text style={p}>{t.data.open} payment(s) are in the review queue. No access was granted for them. Check each one in the provider dashboard, then resolve it.</Text>
+            <Cta href={t.data.url} label="Open review queue" />
+          </Layout>
+        ),
+      };
+    case "admin_maintenance_failure":
+      return {
+        subject: `Scheduled job failed: ${t.data.job} (${t.data.runKey})`,
+        element: (
+          <Layout brandName={brandName} preview="A scheduled job failed" title="A scheduled maintenance job failed">
+            <Text style={p}>The job {t.data.job} failed 3 times for {t.data.runKey}. It will run again in the next period.</Text>
+            <Text style={{ ...p, backgroundColor: brand.bg, padding: 12, borderRadius: 8 }}>{t.data.error}</Text>
+            <Cta href={t.data.url} label="Open admin" />
           </Layout>
         ),
       };

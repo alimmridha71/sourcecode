@@ -158,7 +158,7 @@ export async function placeOrderAction(_: ActionState, fd: FormData): Promise<Ac
       items: kind === "membership" ? pricing.lines.map((l) => l.title) : productLines.map((p) => p.title),
       url: user ? `${appUrl()}/account/orders/${order.id}` : `${appUrl()}/checkout/result?order=${order.order_number}`,
     },
-  });
+  }, `order_confirmation:${order.id}`);
 
   // A fully-discounted order has nothing to charge; it is fulfilled without a gateway.
   if (pricing.total === 0) {
@@ -191,7 +191,7 @@ export async function placeOrderAction(_: ActionState, fd: FormData): Promise<Ac
     await safeSend(getServerEnv().ADMIN_NOTIFICATION_EMAIL, {
       template: "admin_verify_payment",
       data: { orderNumber: order.order_number, total: formatMoney(pricing.total, currency), customer: input.customer_email, wallet: manual.wallet, trxId: trxId!, sender: senderNumber!, url: `${appUrl()}/admin/orders/${order.id}` },
-    });
+    }, `admin_verify_payment:${order.id}`);
     redirect(`/checkout/result?order=${encodeURIComponent(order.order_number)}`);
   }
 

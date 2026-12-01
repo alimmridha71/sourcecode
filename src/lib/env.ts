@@ -21,6 +21,7 @@ const serverSchema = z.object({
   R2_PUBLIC_ASSETS_URL: z.url().optional(),
   RESEND_API_KEY: optional,
   EMAIL_FROM: optional,
+  RESEND_WEBHOOK_SECRET: optional,
   ADMIN_NOTIFICATION_EMAIL: optional,
   SSLCOMMERZ_STORE_ID: optional,
   SSLCOMMERZ_STORE_PASSWORD: optional,
@@ -62,6 +63,11 @@ export function getPublicEnv(): PublicEnv | null {
 
 export function isSupabaseConfigured() {
   return getPublicEnv() !== null && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
+/** Search-engine indexing. Off when NEXT_PUBLIC_ALLOW_INDEXING=false (staging, previews). Build-time value. */
+export function allowIndexing() {
+  return process.env.NEXT_PUBLIC_ALLOW_INDEXING !== "false";
 }
 
 export function appUrl() {

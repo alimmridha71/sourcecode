@@ -1,7 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sourcehub",
-  "main": ".open-next/worker.js",
+  // custom-worker.mjs = the OpenNext app + a Cron Trigger handler (scheduled maintenance).
+  "main": "custom-worker.mjs",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
@@ -9,6 +10,8 @@
     "binding": "ASSETS"
   },
   "observability": { "enabled": true },
+  // Scheduled maintenance: every hour at :17. Daily jobs run once per UTC day; failed jobs retry next hour.
+  "triggers": { "crons": ["17 * * * *"] },
   // Private R2 bucket for product files (and product images under images/).
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "sourcecode" }],
   // Cloudflare rate limiter (shared across Worker instances). Used for login/register/reset/checkout/
@@ -35,14 +38,6 @@
       }
       // Staging custom domain (needs a domain on this Cloudflare account), e.g.
       // "routes": [{ "pattern": "staging.example.com", "custom_domain": true }]
-    },
-    "preview": {
-      "name": "sourcehub-preview",
-      "vars": {
-        "NEXT_PUBLIC_APP_URL": "https://sourcehub-preview.example.workers.dev",
-        "SSLCOMMERZ_SANDBOX": "true",
-        "BKASH_SANDBOX": "true"
-      }
     }
   }
   // Custom domain: add under "routes", e.g.

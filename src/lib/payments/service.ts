@@ -111,7 +111,7 @@ export async function finalizePayment(provider: string, verified: VerifiedPaymen
     }
     await markEvent(event.id, { processed: true, order_id: order.id });
     if (verified.status === "failed") {
-      await safeSend(order.customer_email, { template: "payment_failed", data: { name: order.customer_name, orderNumber: order.order_number, url: `${appUrl()}/cart` } });
+      await safeSend(order.customer_email, { template: "payment_failed", data: { name: order.customer_name, orderNumber: order.order_number, url: `${appUrl()}/cart` } }, `payment_failed:${payment.id}`);
     }
     return { status: "failed", orderNumber: order.order_number };
   }
@@ -162,7 +162,7 @@ export async function notifyPaymentReview(orderNumber: string, reason: string, p
   await safeSend(to, {
     template: "admin_payment_review",
     data: { orderNumber, reason: reason.replace(/_/g, " "), provider, url: `${appUrl()}/admin/payments` },
-  });
+  }, `admin_payment_review:${orderNumber}:${reason}`);
 }
 
 /** Sends customer + admin notifications for a freshly paid order. */
@@ -175,21 +175,21 @@ export async function notifyOrderPaid(orderId: string) {
   await safeSend(order.customer_email, {
     template: "payment_confirmation",
     data: { name: order.customer_name, orderNumber: order.order_number, total, method: order.payment_method, url: `${base}/account/orders/${order.id}` },
-  });
+  }, `payment_confirmation:${order.id}`);
   const products = order.order_items.filter((i) => i.product_id).map((i) => i.title);
   if (products.length) {
     await safeSend(order.customer_email, {
       template: "download_available",
       data: { name: order.customer_name, products, url: order.user_id ? `${base}/account/downloads` : `${base}/register?email=${encodeURIComponent(order.customer_email)}` },
-    });
+    }, `download_available:${order.id}`);
   }
   if (order.kind === "membership" && order.user_id) {
     const { data: m } = await db.from("memberships").select("expires_at").eq("order_id", order.id).maybeSingle();
     await safeSend(order.customer_email, {
       template: "membership_activated",
       data: { name: order.customer_name, plan: order.membership_plans?.name ?? "Membership", expires: m?.expires_at ? formatDate(m.expires_at) : "Lifetime", url: `${base}/account/membership` },
-    });
+    }, `membership_activated:${order.id}`);
   }
   const adminEmail = getServerEnv().ADMIN_NOTIFICATION_EMAIL;
-  await safeSend(adminEmail, { template: "admin_order", data: { orderNumber: order.order_number, total, customer: order.customer_email, url: `${base}/admin/orders/${order.id}` } });
+  await safeSend(adminEmail, { template: "admin_order", data: { orderNumber: order.order_number, total, customer: order.customer_email, url: `${base}/admin/orders/${order.id}` } }, `admin_order:${order.id}`);
 }

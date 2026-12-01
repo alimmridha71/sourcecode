@@ -470,6 +470,10 @@ export type Database = {
           payload: Json
           created_at: string
           last_attempt_at: string | null
+          dedupe_key: string | null
+          delivered_at: string | null
+          last_event: string | null
+          last_event_at: string | null
         }
         Insert: {
           id?: string
@@ -483,6 +487,10 @@ export type Database = {
           payload?: Json
           created_at?: string
           last_attempt_at?: string | null
+          dedupe_key?: string | null
+          delivered_at?: string | null
+          last_event?: string | null
+          last_event_at?: string | null
         }
         Update: {
           id?: string
@@ -496,6 +504,10 @@ export type Database = {
           payload?: Json
           created_at?: string
           last_attempt_at?: string | null
+          dedupe_key?: string | null
+          delivered_at?: string | null
+          last_event?: string | null
+          last_event_at?: string | null
         }
         Relationships: [
 
@@ -793,6 +805,44 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      maintenance_runs: {
+        Row: {
+          id: string
+          job: string
+          run_key: string
+          status: string
+          attempts: number
+          details: Json
+          error: string | null
+          started_at: string
+          finished_at: string | null
+        }
+        Insert: {
+          id?: string
+          job: string
+          run_key: string
+          status: string
+          attempts?: number
+          details?: Json
+          error?: string | null
+          started_at?: string
+          finished_at?: string | null
+        }
+        Update: {
+          id?: string
+          job?: string
+          run_key?: string
+          status?: string
+          attempts?: number
+          details?: Json
+          error?: string | null
+          started_at?: string
+          finished_at?: string | null
+        }
+        Relationships: [
+
         ]
       }
       membership_history: {
@@ -2303,6 +2353,7 @@ export type Database = {
       mark_order_paid_unchecked: { Args: { p_order_id: string; p_payment_id: string; p_txn_id: string; p_amount: number; p_currency: string; p_raw?: Json; p_actor?: string }; Returns: Json }
       mark_order_refunded: { Args: { p_order_id: string; p_amount: number; p_actor: string; p_reason?: string }; Returns: Json }
       phone_key: { Args: { p: string }; Returns: string }
+      purge_rate_limits: { Args: { p_older_than?: number }; Returns: number }
       queue_payment_review: { Args: { p_order_id: string; p_payment_id: string; p_provider: string; p_reason: string; p_amount: number; p_currency: string; p_txn_id: string; p_raw?: Json }; Returns: string }
       record_product_view: { Args: { p_product: string }; Returns: undefined }
     }

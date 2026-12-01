@@ -1,6 +1,6 @@
 # Security checklist
 
-> **Status summary (2026-11-30):** The production emergency release was completed on 2026-11-30: the production Worker runs clean build version `d7defa3b`, the exposed legacy Supabase keys are revoked (legacy keys disabled), and the test passwords have been rotated. Migration 8 is **not applied** to production, and the latest marketplace security patch is **not deployed**. Staging remains separately deployed (`sourcehub-staging`, migrations 1–8). Still open: payment gateway sandbox testing (incomplete); Resend and custom domain (not configured); owner-only GitHub/Supabase/Cloudflare/R2 credential revocations (pending); daily maintenance scheduler (not configured); CI deploy token `CLOUDFLARE_API_TOKEN` (missing).
+> **Status (2026-12-01):** Staging runs the complete marketplace (`dc6e56cc`, migrations 1–9, hourly cron, Resend test email). Production is unchanged (`d7defa3b`, migrations 1–7; migrations 8 and 9 not applied). Blockers: `RELEASE_READINESS.md` §4.
 
 Last reconciled: 2026-11-30. Status column: **Code** = implemented and tested in the repository. **Staging** = deployed and verified on the staging stack. **Production** = verified on the live site.
 
@@ -78,6 +78,26 @@ Not exposed: git history (only `.env.example` was ever committed), CI logs, GitH
 - Every Cloudflare build (`cf:build`, `deploy`, `preview`, `deploy:staging`, CI) runs `scripts/cf-build-clean.mjs`. It hides all `.env*` files, passes in only `NEXT_PUBLIC_*`, and **fails** if the bundle contains a non-public variable or any known secret value.
 - `npm run scan:secrets` scans `.open-next` and `.next`. "Scanning the deployed Worker" in DEPLOYMENT.md scans the live code.
 - CI no longer deploys on push. Production deploys need a manual run with the typed confirmation `deploy-production`.
+
+### Added 2026-12-01
+
+**Build guard** (`scripts/cf-build-clean.mjs` + `config/environments.mjs`). A build fails on any of these:
+- a `NEXT_PUBLIC_*` name outside the allowlist;
+- a missing required value;
+- the other environment's Supabase project ref (in the inputs or anywhere in `.open-next`);
+- a Supabase **secret** key placed in `NEXT_PUBLIC_SUPABASE_ANON_KEY`;
+- an app URL outside the environment's list;
+- a secret-key pattern in the public assets.
+
+`.next`/`.open-next` are wiped before every build. This stops cached data from one environment reaching the other, which happened once and was caught.
+
+**Other controls:**
+- `scripts/check-worker-secrets.mjs` blocks a deploy when a required Worker secret is missing. It prints names only.
+- CI: `permissions: contents: read`. A deploy needs a manual dispatch on `main` with typed confirmation (`deploy-staging` / `deploy-production`) and a GitHub *environment*, so each environment gets its own variables and token.
+- `/api/cron/maintenance` requires the `CRON_SECRET` bearer (401 otherwise, verified on staging). `/api/email/webhook` verifies the Svix signature with a 5-minute window and a constant-time compare (401 otherwise, verified on staging).
+- Emails carry no secrets or payment details, only order numbers, amounts and links. The sender must be a verified own domain; free-mail senders are rejected.
+- Staging is not indexable: noindex meta plus robots disallow-all.
+- Compromised credentials (GitHub PAT, Supabase PAT pasted in chat) are **not used** by any build, deploy or integration. Staging DB work uses the pooler with the staging DB password.
 
 
 ## Go-live checklist

@@ -8,6 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/security/rate-limit";
 import { audit } from "@/lib/security/audit";
+import { safeSend } from "@/lib/email/send";
+import { appUrl, getServerEnv } from "@/lib/env";
 import { profileSchema, reviewSchema, ticketReplySchema, ticketSchema, zodFieldErrors, type ActionState } from "@/lib/validation/schemas";
 
 export async function updateProfileAction(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -76,6 +78,10 @@ export async function createTicketAction(_: ActionState, fd: FormData): Promise<
     .select("id")
     .single();
   if (error || !data) return { error: "Could not create the ticket." };
+  const { data: t } = await createAdminClient().from("support_tickets").select("ticket_number").eq("id", data.id).single();
+  const ticketNumber = t?.ticket_number ?? data.id.slice(0, 8);
+  await safeSend(user.email, { template: "ticket_created", data: { name: user.profile.full_name || "there", ticketNumber, subject: parsed.data.subject, url: `${appUrl()}/account/support/${data.id}` } }, `ticket_created:${data.id}`);
+  await safeSend(getServerEnv().ADMIN_NOTIFICATION_EMAIL, { template: "admin_new_ticket", data: { ticketNumber, subject: parsed.data.subject, priority: parsed.data.priority ?? "normal", customer: user.email, url: `${appUrl()}/admin/support/${data.id}` } }, `admin_new_ticket:${data.id}`);
   redirect(`/account/support/${data.id}`);
 }
 

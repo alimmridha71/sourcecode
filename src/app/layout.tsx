@@ -4,7 +4,7 @@ import { Toaster } from "sonner";
 import "./globals.css";
 import { getSettings } from "@/lib/data/settings";
 import { getLocale } from "@/lib/i18n";
-import { appUrl } from "@/lib/env";
+import { allowIndexing, appUrl } from "@/lib/env";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const bangla = Hind_Siliguri({ subsets: ["bengali"], weight: ["400", "500", "600", "700"], variable: "--font-hind", display: "swap" });
@@ -16,7 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: s.seo.title, template: `%s | ${s.brand.name}` },
     description: s.seo.description,
     applicationName: s.brand.name,
-    alternates: { canonical: "/" },
+    // Canonical URLs are set per page (a site-wide canonical would mark every page a duplicate of the homepage).
+    ...(allowIndexing() ? {} : { robots: { index: false, follow: false } }),
     openGraph: { type: "website", siteName: s.brand.name, title: s.seo.title, description: s.seo.description, images: s.seo.og_image ? [s.seo.og_image] : undefined },
     twitter: { card: "summary_large_image", title: s.seo.title, description: s.seo.description },
     icons: { icon: "/favicon.ico" },

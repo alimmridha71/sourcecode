@@ -1,5 +1,42 @@
 # Test report
 
+## Latest run — staging release completion (2026-12-01)
+
+Supersedes everything below (kept as history).
+
+| Check | Result (2026-12-01) |
+| --- | --- |
+| `tsc --noEmit`, `eslint .` | ✅ clean |
+| `npm test` (unit + PGlite DB, 18 files) | ✅ **215 / 215** (one test failed once while the machine was under build load, then passed on every re-run) |
+| `next build` | ✅ |
+| Local e2e (`next start`), desktop + mobile + **tablet** (new) | ✅ 102 tests: 99 passed on the full run; the 3 failures were fixed in the tests (the CSP test got a 90 s budget for six page loads; robots accepts the staging rules) and passed on re-run |
+| `npm run cf:build:staging` (guarded) | ✅ "environment separation verified; secret scan: clean". The first run **failed correctly**: stale production fetch-cache entries from an earlier build. The script now wipes `.next`/`.open-next` first. |
+| Staging smoke | ✅ pages 200, CSP nonce, HSTS, noindex meta, robots `Disallow: /`, sitemap on the staging host only, `/account` + `/admin` → login, cron 401 without/with a wrong secret, Resend webhook 401 on a bad signature |
+| Cron on staging (manual POST with the secret) | ✅ all 8 jobs `ok`; a second call in the same hour: all 8 `skipped` |
+| e2e against the **deployed staging Worker** (3 viewports, 2 workers) | ✅ **100 / 102**. The 2 failures were Cloudflare **Error 1102** pages (CPU limit), not app errors. |
+| Staging integration (`npm run test:staging`: payments, email, maintenance) | ✅ **15 / 15**. Payments use the real staging DB with simulated provider answers. Email: **real Resend** sends, dedupe verified in `email_logs`. Maintenance: real jobs on staging data, idempotent. |
+| Staging UI journeys (`npm run test:staging:ui`, real R2) | ✅ **10 / 10** (one test needed a re-run after a 1102 page). Covers: purchase → admin confirms → exactly one entitlement, signed download, a customer without a purchase gets no link, review moderation, admin features, zero CSP violations. Plus `admin-emails.spec.ts` on the final version: Admin → Emails shows the Resend setup warning and the cron run log (1 / 1). |
+| Payment gateway sandboxes | ❌ **not run**: no SSLCommerz, bKash or Stripe sandbox credentials. 19 adapter tests are **MOCK** (labelled). |
+
+**Performance finding:** the first deploy used a wrapper object as the Worker entry, and it measurably raised per-request CPU. Staging returned Error 1102 on 4–6 of 15 sequential requests. A/B tests on the same build:
+
+| Variant | OK requests |
+| --- | --- |
+| Previous code | 12/12 |
+| Stock OpenNext entry | 15/15 |
+| Wrapper entry | 11/15 |
+| Final entry (`scheduled` attached to OpenNext's handler) | 15/15 sequential, 16/16 across 8 pages |
+
+Under parallel load, Error 1102 can still occur on the current Workers plan (pages use 20–450 ms of CPU). **Workers Paid** is recommended before launch (owner decision; nothing purchased).
+
+New test files:
+- `tests/unit/build-guards.test.ts` (12)
+- `tests/unit/payment-adapters.mock.test.ts` (19, MOCK)
+- `tests/unit/maintenance-runner.test.ts`
+- `tests/unit/email.test.ts` (the signature tests are real code; the dedupe/retry block is MOCK)
+- `tests/staging/email.staging.test.ts` (4, real Resend)
+- `tests/staging/maintenance.staging.test.ts` (3, real staging DB; cleans up after itself)
+
 ## Latest run — staging verification (2026-11-30, later the same day)
 
 Supersedes the numbers further below, which are kept as history. Details: `STAGING_REPORT.md`. Production state and release plan: `RELEASE_READINESS.md`.

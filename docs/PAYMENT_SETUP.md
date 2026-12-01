@@ -1,5 +1,19 @@
 # Payment configuration
 
+> **Status (2026-12-01):**
+> - **Implemented:** SSLCommerz, bKash Tokenized, Stripe Checkout + webhook, manual bKash/Nagad.
+> - **Automated tests:** passed (unit, DB and staging payment-flow tests).
+> - **Mock tests:** passed (19 adapter tests in `tests/unit/payment-adapters.mock.test.ts`, clearly labelled MOCK: provider answers are simulated).
+> - **Real sandbox tests:** **not run**, because no sandbox credentials are configured on staging.
+> - **Live:** not configured. Manual bKash/Nagad is verified end-to-end on staging.
+>
+> **Credentials needed for the sandbox tests** (set on staging with `npx wrangler secret put NAME --env staging`, never in files):
+> - `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD` (+ var `SSLCOMMERZ_SANDBOX=true`)
+> - `BKASH_APP_KEY`, `BKASH_APP_SECRET`, `BKASH_USERNAME`, `BKASH_PASSWORD` (+ `BKASH_SANDBOX=true`)
+> - `STRIPE_SECRET_KEY` (`sk_test_…`), `STRIPE_WEBHOOK_SECRET` (from a test-mode webhook pointing at `https://sourcehub-staging.flixbangla.workers.dev/api/payments/stripe/webhook`)
+>
+> **Nagad:** the direct Nagad merchant API is **not implemented**. It needs an approved merchant account with RSA key pairs. Nagad is supported through SSLCommerz and as a manual TrxID payment.
+
 Every gateway follows the same flow, and none of them ever marks an order paid because the browser arrived at a "success" page:
 
 1. **Checkout.** The server prices the cart from the database, creates a **pending** order with a unique `idempotency_key`, and creates a `payments` row.

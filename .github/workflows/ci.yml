@@ -4,13 +4,21 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Production deploys are MANUAL only (Actions → CI → Run workflow) and need a typed confirmation.
-  # A push to main never deploys.
+  # Deploys are MANUAL only (Actions → CI → Run workflow). A push or pull request never deploys.
   workflow_dispatch:
     inputs:
-      confirm:
-        description: Type "deploy-production" to deploy the current main branch to production
+      target:
+        description: Where to deploy
         required: true
+        type: choice
+        options: [staging, production]
+      confirm:
+        description: Type "deploy-staging" or "deploy-production" (must match the target)
+        required: true
+
+# The default token can only read the repository.
+permissions:
+  contents: read
 
 jobs:
   verify:
@@ -29,14 +37,25 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      # Builds the Cloudflare Workers bundle WITHOUT .env files and scans it for secrets (check only).
+      # Builds the Cloudflare Workers bundle WITHOUT .env files and scans it for secrets (check only, Linux).
       - run: npm run cf:build -- --allow-missing-public
 
   deploy:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm == 'deploy-production'
+    # Runs only from a manual "Run workflow" on main with a matching typed confirmation.
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      ((inputs.target == 'staging' && inputs.confirm == 'deploy-staging') ||
+       (inputs.target == 'production' && inputs.confirm == 'deploy-production'))
     needs: verify
     runs-on: ubuntu-latest
-    environment: production
+    timeout-minutes: 30
+    # GitHub Environments "staging" / "production": put the environment-specific variables there,
+    # and add "Required reviewers" to "production" so a second person must approve every production deploy.
+    environment: ${{ inputs.target }}
+    # Never run two deploys of the same environment at once; never cancel one half-way.
+    concurrency:
+      group: deploy-${{ inputs.target }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -44,12 +63,20 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # NEXT_PUBLIC_* values are inlined at build time, so they must be present here (repository variables).
-      # Server secrets are Worker secrets (wrangler secret put), never build inputs.
-      - run: npm run deploy
+      # NEXT_PUBLIC_* values are inlined at build time: environment-scoped VARIABLES (not secrets).
+      # The build refuses values that belong to the other environment or a secret key in a public variable.
+      - run: npm run cf:build${{ inputs.target == 'staging' && ':staging' || '' }}
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
+          NEXT_PUBLIC_GOOGLE_AUTH_ENABLED: ${{ vars.NEXT_PUBLIC_GOOGLE_AUTH_ENABLED }}
+      # The target Worker must already have every required secret (names only are checked).
+      - run: node scripts/check-worker-secrets.mjs --env ${{ inputs.target }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      - run: npx opennextjs-cloudflare deploy ${{ inputs.target == 'staging' && '--env staging' || '' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
