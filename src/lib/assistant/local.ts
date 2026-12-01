@@ -189,6 +189,34 @@ function productLine(p: KbProduct, lang: Lang) {
   return `• ${p.title} — ${money(p.price)}${p.regular > p.price ? ` (was ${money(p.regular)})` : ""}${p.membership ? ", included in membership" : ""}${shortDesc(p)}\n  /products/${p.slug}`;
 }
 
+/** One product's price: current price, original price and the discount (amount and percent), from the database. */
+function priceCard(p: KbProduct, lang: Lang) {
+  const off = p.regular > p.price ? p.regular - p.price : 0;
+  const pct = off ? Math.round((off / p.regular) * 100) : 0;
+  if (lang === "bn") {
+    return [
+      `${p.title}`,
+      `বর্তমান দাম: ${money(p.price)}`,
+      off ? `আগের দাম: ${money(p.regular)}` : null,
+      off ? `ছাড়: ${money(off)} (${pct}%)` : "এখন কোনো ছাড় নেই",
+      p.membership ? "মেম্বারশিপে ফ্রি ডাউনলোড: /membership" : null,
+      `/products/${p.slug}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+  return [
+    `${p.title}`,
+    `Current price: ${money(p.price)}`,
+    off ? `Original price: ${money(p.regular)}` : null,
+    off ? `Discount: ${money(off)} (${pct}% off)` : "No discount right now",
+    p.membership ? "Free with membership: /membership" : null,
+    `/products/${p.slug}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 function intervalLabel(i: string, lang: Lang) {
   if (lang === "bn") return i === "lifetime" ? " (একবারই পেমেন্ট)" : i === "monthly" ? "/মাস" : "/বছর";
   return i === "lifetime" ? " (one-time)" : i === "monthly" ? "/month" : "/year";
@@ -209,9 +237,9 @@ export function localAnswer(question: string, kb: Knowledge, history: string[] =
   }
   const lang = switchTo ?? conversationLang(question, history);
   // "dam koto?" / "price?" with no product named: price of what they asked about before, or the price range.
-  if (searchTerms(question).length === 0 && has(question.toLowerCase(), ["koto", "dam", "daam", "price", "cost", "how much", "কত", "দাম"])) {
+  if (searchTerms(question).length === 0 && isPriceQuestion(question)) {
     const previous = [...history].reverse().find((h) => searchTerms(h).length > 0);
-    if (previous) return answer(previous, kb, lang);
+    if (previous) return answer(previous, kb, lang, { price: true });
     return priceOverview(kb, lang);
   }
   return answer(question, kb, lang);
@@ -261,10 +289,17 @@ function conversationLang(question: string, history: string[]): Lang {
   return "en";
 }
 
-function answer(question: string, kb: Knowledge, lang: Lang): string {
+/** "dam koto", "price?", "কত টাকা" — Latin words are matched whole (so "dam" never matches inside another word). */
+function isPriceQuestion(text: string) {
+  const t = text.toLowerCase();
+  return hasWord(t, ["koto", "dam", "daam", "price", "prices", "pricing", "cost", "taka", "tk"]) || has(t, ["how much", "কত", "দাম", "টাকা", "মূল্য"]);
+}
+
+function answer(question: string, kb: Knowledge, lang: Lang, opts: { price?: boolean } = {}): string {
   const raw = question.toLowerCase();
   const q = searchTerms(question);
   const bn = lang === "bn";
+  const priceAsked = opts.price === true || isPriceQuestion(question);
   const namesProduct = q.some((t) => norm(t).length > 2 && kb.products.some((p) => norm(p.title).includes(norm(t))));
 
   if (q.length === 0 && (hasWord(raw, ["hi", "hello", "hey", "salam", "assalamualaikum", "assalamu"]) || has(raw, ["আসসালাম", "সালাম", "হ্যালো"]))) {
@@ -304,11 +339,16 @@ function answer(question: string, kb: Knowledge, lang: Lang): string {
   }
 
   // Category search ("WordPress theme আছে?", "ecommerce category"): one category matches and no product is named.
-  // A word only "names a product" if it is in a title but in no category name ("theme" is a category word).
-  const namesSpecificProduct = q.some(
-    (t) => norm(t).length > 2 && kb.products.some((p) => norm(p.title).includes(norm(t))) && !kb.products.some((p) => p.category && norm(p.category).includes(norm(t))),
-  );
-  if (!namesSpecificProduct && q.length) {
+  // A word "names a product" only if it is in exactly ONE product title ("ShopNest") and in no category name.
+  // Shared words ("laravel" in two titles, "theme" as a category word) describe a kind of product, not one product.
+  const namesSpecificProduct = q.some((t) => {
+    const n = norm(t);
+    if (n.length <= 2) return false;
+    const titles = kb.products.filter((p) => norm(p.title).includes(n)).length;
+    return titles === 1 && !kb.products.some((p) => p.category && norm(p.category).includes(n));
+  });
+  // A price question about a category still wants one product's price, so it skips the category list.
+  if (!namesSpecificProduct && !priceAsked && q.length) {
     const cats = new Map<string, { slug: string | null; items: KbProduct[] }>();
     for (const p of kb.products) {
       if (!p.category) continue;
@@ -338,8 +378,21 @@ function answer(question: string, kb: Knowledge, lang: Lang): string {
     .sort((a, b) => b.s - a.s || a.p.price - b.p.price);
   if (cheapest) ranked = (ranked.length ? ranked : kb.products.map((p) => ({ p, s: 1 }))).sort((a, b) => a.p.price - b.p.price);
   if (ranked.length) {
-    const lines = ranked.slice(0, 3).map(({ p }) => productLine(p, lang));
-    return `${bn ? "এগুলো আপনার কাজে লাগতে পারে:" : "These might be what you're looking for:"}\n${lines.join("\n")}`;
+    // Only the best matches: products that score as high as the top one. Weaker partial matches are unrelated.
+    const top = ranked[0].s;
+    const best = cheapest ? ranked.slice(0, 1) : ranked.filter((x) => x.s === top);
+    // A product named specifically (or a price question) gets exactly one answer: the most relevant product.
+    if (priceAsked) {
+      // Exact product → its price; several equally good matches → each one's price (max 3), nothing weaker.
+      return (namesSpecificProduct ? best.slice(0, 1) : best.slice(0, 3)).map(({ p }) => priceCard(p, lang)).join("\n\n");
+    }
+    if (namesSpecificProduct || best.length === 1) {
+      const p = best[0].p;
+      return `${bn ? "এই প্রোডাক্টটি আপনার জন্য:" : "Here's the best match:"}\n${productLine(p, lang)}`;
+    }
+    const lines = best.slice(0, 3).map(({ p }) => productLine(p, lang));
+    const more = best.length > 3 ? (bn ? `\nআরও ${best.length - 3}টি: /products` : `\n${best.length - 3} more: /products`) : "";
+    return `${bn ? "এগুলো আপনার কাজে লাগতে পারে:" : "These might be what you're looking for:"}\n${lines.join("\n")}${more}`;
   }
 
   const faq = bestFaq(kb.faqs, q);

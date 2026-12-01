@@ -54,7 +54,7 @@ describe("English, Bangla and Banglish", () => {
     expect(detectLang("Do you have a laravel website?")).toBe("en");
     const a = localAnswer("laravel ecommerce website ache?", kb);
     expect(a).toContain("/products/shopnest");
-    expect(a).toContain("এগুলো আপনার কাজে লাগতে পারে");
+    expect(a).toContain("এই প্রোডাক্টটি আপনার জন্য");
     expect(a).toContain("আগে ৳2,000");
   });
   it("understands Bangla product words", () => {
@@ -69,13 +69,13 @@ describe("English, Bangla and Banglish", () => {
   it('"bangla dao" repeats the previous answer in Bangla', () => {
     const history = ["Do you have a laravel ecommerce website?"];
     const a = localAnswer("bangla dao", kb, history);
-    expect(a).toContain("এগুলো আপনার কাজে লাগতে পারে");
+    expect(a).toContain("এই প্রোডাক্টটি আপনার জন্য");
     expect(a).toContain("/products/shopnest");
     expect(localAnswer("বাংলায় বলো", kb, ["membership price?"])).toContain("মেম্বারশিপ প্ল্যান");
   });
   it('"english please" switches back, and the chosen language sticks for short follow-ups', () => {
     expect(localAnswer("english e bolo", kb, ["membership koto?"])).toContain("Our membership plans");
-    expect(localAnswer("laravel", kb, ["bangla dao"])).toContain("এগুলো আপনার কাজে লাগতে পারে");
+    expect(localAnswer("laravel", kb, ["bangla dao"])).toContain("এই প্রোডাক্টটি আপনার জন্য");
   });
   it('"dam koto?" uses the earlier product question, or shows the price range', () => {
     expect(localAnswer("dam koto?", kb, ["laravel ecommerce ache?"])).toContain("৳1,800");
@@ -119,8 +119,84 @@ describe("English, Bangla and Banglish", () => {
     expect(localAnswer("react category te ki ki ache", kb)).toContain("/categories/react-applications");
     expect(localAnswer("Do you have WordPress themes?", kb)).toContain('We have 1 product in "WordPress Themes"');
     // Product search, pricing, support
-    expect(localAnswer("shopnest er dam koto?", kb)).toContain("ShopNest — Laravel E-commerce Platform — ৳1,800");
+    expect(localAnswer("shopnest er dam koto?", kb)).toContain("বর্তমান দাম: ৳1,800");
     expect(localAnswer("support lagbe", kb)).toContain("wa.me/8801700000000");
+  });
+
+  describe("relevance and prices (regression)", () => {
+    // A catalogue with near-misses: two Laravel products, a WordPress theme and an unrelated app.
+    const rkb: Knowledge = {
+      ...kb,
+      products: [
+        { slug: "shopnest", title: "ShopNest — Laravel E-commerce Platform", category: "E-commerce Website", categorySlug: "ecommerce-website", price: 1800, regular: 2000, tech: ["Laravel", "PHP"], short: "Full online store", membership: true },
+        { slug: "schoolix", title: "Schoolix — Laravel School Management", category: "Management Systems", categorySlug: "management-systems", price: 2500, regular: 2500, tech: ["Laravel", "PHP"], short: "School ERP", membership: false },
+        { slug: "blogify", title: "Blogify — Magazine Theme", category: "WordPress Themes", categorySlug: "wordpress-themes", price: 900, regular: 1200, tech: ["WordPress"], short: "Blog theme", membership: true },
+        { slug: "fitpal", title: "FitPal — Flutter Fitness App", category: "Mobile Applications", categorySlug: "mobile-applications", price: 3000, regular: 3600, tech: ["Flutter"], short: "Workout tracker", membership: false },
+      ],
+    };
+    const links = (a: string) => [...a.matchAll(/\/products\/([a-z0-9-]+)/g)].map((m) => m[1]);
+
+    it("a specific product returns only that product (Bangla, Banglish, English)", () => {
+      for (const q of ["ShopNest ache?", "shopnest দেখাও", "Tell me about ShopNest", "শপনেস্ট shopnest"]) {
+        expect(links(localAnswer(q, rkb)), q).toEqual(["shopnest"]);
+      }
+      expect(links(localAnswer("fitpal app", rkb))).toEqual(["fitpal"]);
+      expect(localAnswer("Tell me about ShopNest", rkb)).toContain("Here's the best match");
+    });
+
+    it("never shows unrelated products: only equally good matches", () => {
+      // Both Laravel products match equally; the theme and the app do not appear.
+      expect(links(localAnswer("laravel ache?", rkb)).sort()).toEqual(["schoolix", "shopnest"]);
+      // "laravel school" → only the school system, not the store.
+      expect(links(localAnswer("laravel school management system", rkb))).toEqual(["schoolix"]);
+      expect(links(localAnswer("flutter fitness app ache?", rkb))).toEqual(["fitpal"]);
+    });
+
+    it("general questions still show the catalogue", () => {
+      for (const q of ["কি কি Product আছে?", "ki ki product ache", "What products do you have?"]) {
+        const a = localAnswer(q, rkb);
+        expect(a, q).toMatch(/মোট 4টি প্রোডাক্ট|We have 4 products/);
+        expect(links(a).length, q).toBe(3);
+      }
+    });
+
+    it("price questions: exact product with current price, original price and discount", () => {
+      const bn = localAnswer("shopnest er dam koto?", rkb);
+      expect(bn).toContain("ShopNest — Laravel E-commerce Platform");
+      expect(bn).toContain("বর্তমান দাম: ৳1,800");
+      expect(bn).toContain("আগের দাম: ৳2,000");
+      expect(bn).toContain("ছাড়: ৳200 (10%)");
+      expect(links(bn)).toEqual(["shopnest"]);
+
+      const bangla = localAnswer("Blogify এর দাম কত?", rkb);
+      expect(bangla).toContain("বর্তমান দাম: ৳900");
+      expect(bangla).toContain("ছাড়: ৳300 (25%)");
+      expect(links(bangla)).toEqual(["blogify"]);
+
+      const en = localAnswer("What is the price of FitPal?", rkb);
+      expect(en).toContain("Current price: ৳3,000");
+      expect(en).toContain("Original price: ৳3,600");
+      expect(en).toContain("Discount: ৳600 (17% off)");
+      expect(links(en)).toEqual(["fitpal"]);
+
+      // No discount: says so, and shows no "original price".
+      const none = localAnswer("schoolix price?", rkb);
+      expect(none).toContain("Current price: ৳2,500");
+      expect(none).toContain("No discount right now");
+      expect(none).not.toContain("Original price");
+    });
+
+    it("price follow-up uses the product asked about before; ties show each price, nothing weaker", () => {
+      const a = localAnswer("dam koto?", rkb, ["fitpal app ache?"]);
+      expect(a).toContain("বর্তমান দাম: ৳3,000");
+      expect(links(a)).toEqual(["fitpal"]);
+      const ties = localAnswer("laravel er dam koto?", rkb);
+      expect(links(ties).sort()).toEqual(["schoolix", "shopnest"]);
+      expect(ties).toContain("বর্তমান দাম: ৳1,800");
+      expect(ties).toContain("বর্তমান দাম: ৳2,500");
+      // "dam" inside another word is not a price question.
+      expect(localAnswer("amsterdam", rkb)).not.toContain("বর্তমান দাম");
+    });
   });
   it('"WordPress theme" picks the themes category over plugins; the overview stays short', () => {
     const plugin = { slug: "seo-boost", title: "SEO Boost — WordPress Plugin", category: "WordPress Plugins", categorySlug: "wordpress-plugins", price: 700, regular: 700, tech: ["WordPress"], short: "SEO plugin", membership: false };
