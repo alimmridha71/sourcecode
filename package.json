@@ -14,7 +14,7 @@
     "db:types": "tsx scripts/gen-types.mts",
     "cf:build": "node scripts/cf-build-clean.mjs --env production",
     "preview": "node scripts/cf-build-clean.mjs --env production && opennextjs-cloudflare preview",
-    "deploy": "node scripts/cf-build-clean.mjs --env production && node scripts/check-worker-secrets.mjs --env production && opennextjs-cloudflare deploy",
+    "deploy": "node scripts/cf-build-clean.mjs --env production && node scripts/check-worker-secrets.mjs --env production && opennextjs-cloudflare deploy && npm run deploy:cron",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "db:migrate": "node scripts/db-apply.mjs",
     "db:seed": "node scripts/db-apply.mjs --seed",
@@ -22,12 +22,14 @@
     "demo:screenshots": "node scripts/screenshots/capture.mjs",
     "cf:build:clean": "node scripts/cf-build-clean.mjs --env production",
     "cf:build:staging": "node scripts/cf-build-clean.mjs --env staging",
-    "deploy:staging": "node scripts/cf-build-clean.mjs --env staging && node scripts/check-worker-secrets.mjs --env staging && opennextjs-cloudflare deploy --env staging",
+    "deploy:staging": "node scripts/cf-build-clean.mjs --env staging && node scripts/check-worker-secrets.mjs --env staging && opennextjs-cloudflare deploy --env staging && npm run deploy:cron:staging",
     "test:staging": "vitest run -c vitest.staging.config.ts",
     "test:staging:ui": "playwright test -c tests/staging/playwright.staging.config.ts",
     "scan:secrets": "node scripts/scan-secrets.mjs .open-next .next",
     "check:secrets:staging": "node scripts/check-worker-secrets.mjs --env staging",
-    "check:secrets:production": "node scripts/check-worker-secrets.mjs --env production"
+    "check:secrets:production": "node scripts/check-worker-secrets.mjs --env production",
+    "deploy:cron": "wrangler deploy -c workers/cron/wrangler.jsonc && node scripts/check-worker-secrets.mjs --env production --cron",
+    "deploy:cron:staging": "wrangler deploy -c workers/cron/wrangler.jsonc --env staging && node scripts/check-worker-secrets.mjs --env staging --cron"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

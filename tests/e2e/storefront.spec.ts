@@ -52,7 +52,7 @@ test.describe("public storefront", () => {
     test.skip(!configured, "needs the seeded database");
     await page.goto("/products/demo-nova-ui-kit");
     await page.getByRole("button", { name: /Add to cart/i }).click();
-    await expect(page).toHaveURL(/\/cart/);
+    await expect(page).toHaveURL(/\/cart/, { timeout: 15_000 }); // server action + redirect
     await expect(page.getByText(/^৳[0-9,]+$/).first()).toBeVisible();
   });
 
@@ -66,11 +66,14 @@ test.describe("public storefront", () => {
     test.skip(!configured, "needs the seeded database");
     await page.goto("/products/demo-agency-html-template");
     await page.getByRole("button", { name: /Add to cart/i }).click();
-    await expect(page).toHaveURL(/\/cart/);
+    await expect(page).toHaveURL(/\/cart/, { timeout: 15_000 }); // server action + redirect
     await page.goto("/checkout");
     const radios = page.getByRole("radio");
+    const notice = page.getByText(/Online payments are not available yet|অর্ডার করতে আপনার নম্বর দিন/i);
+    // Wait until the checkout has rendered one of the two states (count() alone does not wait).
+    await expect(radios.first().or(notice.first())).toBeVisible({ timeout: 15_000 });
     // With no payment method switched on, the buyer either sees the notice or the "call me back" form (incomplete orders tracker).
-    if ((await radios.count()) === 0) await expect(page.getByText(/Online payments are not available yet|অর্ডার করতে আপনার নম্বর দিন/i)).toBeVisible();
+    if ((await radios.count()) === 0) await expect(notice.first()).toBeVisible();
   });
 
   test("no horizontal overflow on key pages", async ({ page }) => {

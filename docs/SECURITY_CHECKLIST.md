@@ -1,6 +1,6 @@
 # Security checklist
 
-> **Status (2026-12-01):** Staging runs the complete marketplace (`dc6e56cc`, migrations 1–9, hourly cron, Resend test email). Production is unchanged (`d7defa3b`, migrations 1–7; migrations 8 and 9 not applied). Blockers: `RELEASE_READINESS.md` §4.
+> **Status (2026-12-01):** Staging runs the complete marketplace (app `b1805f05`, cron Worker `sourcehub-cron-staging`, migrations 1–9, Resend test email). Production is unchanged (`d7defa3b`, migrations 1–7; migrations 8 and 9 not applied). Blockers: `RELEASE_READINESS.md` §4.
 
 Last reconciled: 2026-11-30. Status column: **Code** = implemented and tested in the repository. **Staging** = deployed and verified on the staging stack. **Production** = verified on the live site.
 
@@ -94,7 +94,7 @@ Not exposed: git history (only `.env.example` was ever committed), CI logs, GitH
 **Other controls:**
 - `scripts/check-worker-secrets.mjs` blocks a deploy when a required Worker secret is missing. It prints names only.
 - CI: `permissions: contents: read`. A deploy needs a manual dispatch on `main` with typed confirmation (`deploy-staging` / `deploy-production`) and a GitHub *environment*, so each environment gets its own variables and token.
-- `/api/cron/maintenance` requires the `CRON_SECRET` bearer (401 otherwise, verified on staging). `/api/email/webhook` verifies the Svix signature with a 5-minute window and a constant-time compare (401 otherwise, verified on staging).
+- `/api/cron/maintenance` requires the `CRON_SECRET` bearer (401 otherwise, verified on staging); an unknown `?job=` gets 400. The cron Worker has no public URL and reaches the app only through a Service Binding. `/api/email/webhook` verifies the Svix signature with a 5-minute window and a constant-time compare (401 otherwise, verified on staging).
 - Emails carry no secrets or payment details, only order numbers, amounts and links. The sender must be a verified own domain; free-mail senders are rejected.
 - Staging is not indexable: noindex meta plus robots disallow-all.
 - Compromised credentials (GitHub PAT, Supabase PAT pasted in chat) are **not used** by any build, deploy or integration. Staging DB work uses the pooler with the staging DB password.

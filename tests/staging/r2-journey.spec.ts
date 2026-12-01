@@ -144,7 +144,11 @@ test("5. customer buys with manual bKash, admin confirms, entitlement is created
   await page.getByRole("checkbox", { name: /I found TrxID/ }).check();
   await page.getByRole("button", { name: /Confirm payment & give access/ }).click();
   await expect.poll(async () => (await rest(`orders?id=eq.${orderId}&select=status`)).body[0].status, { timeout: 30_000 }).toBe("paid");
-  await expect(page.getByRole("heading", { name: "Refund" })).toBeVisible();
+  // The DB is the source of truth (paid, above). The in-place refresh after the action is a second Worker
+  // request; if it is slow, reload and check the persisted page state instead.
+  const refreshed = await page.getByRole("heading", { name: "Refund" }).waitFor({ timeout: 10_000 }).then(() => true, () => false);
+  if (!refreshed) await page.reload();
+  await expect(page.getByRole("heading", { name: "Refund" })).toBeVisible({ timeout: 15_000 });
   // Clicking again must not create a second entitlement.
   await page.reload();
   const ents = await rest(`entitlements?product_id=eq.${productId}&user_id=eq.${env.STAGING_CUSTOMER_ID}&select=id,status`);
@@ -192,6 +196,7 @@ test("9. version-specific downloads", async ({ page }) => {
 
   await login(page, "STAGING_CUSTOMER");
   const current = await requestDownload(page.request);
+  expect(current.signed, `download answered ${current.status} ${current.location}`).not.toBeNull();
   expect(Buffer.from(await (await page.request.get(current.signed!)).body()).equals(zip("C"))).toBe(true);
   const old = await requestDownload(page.request, v1);
   expect(Buffer.from(await (await page.request.get(old.signed!)).body()).equals(zip("B"))).toBe(true);

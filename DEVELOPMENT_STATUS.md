@@ -17,7 +17,11 @@ _Last reconciled with the live systems: 2026-12-01. Read-only checks: Cloudflare
   `check-worker-secrets.mjs` runs before every deploy.
 - **CI.** Least-privilege permissions; manual deploys to staging or production with typed confirmation and per-environment variables.
 - **Email.** Sender validation, Resend idempotency keys, 3 in-place retries, an exactly-once dedupe key per business event, delivery/bounce webhook (`/api/email/webhook`, Svix-signed), and a setup check plus cron log in Admin → Emails. New templates: ticket created, admin new ticket, payment-review digest, maintenance failure.
-- **Scheduled maintenance.** Cloudflare Cron Trigger (hourly), 8 jobs, a `maintenance_runs` log, once per period, 3 attempts then an admin alert. Destructive lead purge is opt-in.
+- **Scheduled maintenance.**
+  - A separate cron Worker (`workers/cron`, hourly, Service Binding, one request per job) runs 8 jobs.
+  - The app Worker keeps OpenNext's own entry.
+  - Every run is logged in `maintenance_runs`. Each job runs once per period, gets 3 attempts, then sends an admin alert; a cut-off run is retried after 30 minutes.
+  - Destructive lead purge is opt-in.
 - **SEO.** `NEXT_PUBLIC_ALLOW_INDEXING`: staging is noindex with robots disallow-all. Canonical on the homepage only; `/reviews` added to the sitemap.
 - **Migration 9.** `20261201000009_email_and_maintenance.sql` (staging only), with a rollback script.
 
@@ -48,11 +52,12 @@ Contact settings on production were set by the owner on 2026-11-30 (support emai
 ## Latest verification (2026-12-01)
 
 See `TEST_REPORT.md` → *Latest run*. Summary:
-- unit + DB 215/215;
-- local e2e on desktop, mobile and tablet (102 tests, all passing after two test fixes);
-- staging e2e 100/102 (the 2 failures were Cloudflare 1102);
-- staging integration 15/15, including real Resend;
-- staging UI journeys 10/10;
+- unit + DB 222/222;
+- local e2e 102/102 on desktop, mobile and tablet;
+- staging e2e 101/102 (1 local network reset);
+- staging integration 16/16, including real Resend;
+- staging UI journeys 14/14;
+- unattended cron runs verified at 05:17 and 06:17 UTC;
 - gateway sandboxes not run (no credentials).
 
 ## Earlier verification (2026-11-30)

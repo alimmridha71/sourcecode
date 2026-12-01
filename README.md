@@ -72,9 +72,9 @@ src/
   emails/             React Email templates
 supabase/migrations/  schema, business functions, RLS policies
 supabase/seed.sql     DEMO catalogue, plans, FAQs, homepage content, settings
-  lib/maintenance/    scheduled jobs + run tracking (called by the Cron Trigger)
+  lib/maintenance/    scheduled jobs + run tracking (called by the cron Worker)
 config/environments.mjs  production/staging definitions used by the build and deploy guards
-custom-worker.mjs     Worker entry: OpenNext app + Cron Trigger handler
+workers/cron/         tiny cron Worker: hourly trigger → app /api/cron/maintenance per job (Service Binding)
 tests/                unit, db (PGlite), e2e (Playwright), staging (real staging services)
 ```
 

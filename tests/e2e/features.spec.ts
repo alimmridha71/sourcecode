@@ -103,13 +103,16 @@ test.describe("marketing features", () => {
 
   test("offer bar countdown and promo popup behave", async ({ page }) => {
     test.skip(!configured, "offer bar / popup come from site settings");
+    test.setTimeout(60_000);
     await page.goto("/");
     // The popup is shown once per visitor after a short delay and can be closed.
     const popup = page.getByRole("dialog").filter({ hasText: /off|coupon|ছাড়/i });
-    if (await popup.isVisible({ timeout: 15_000 }).catch(() => false)) {
-      await page.getByRole("button", { name: /close/i }).first().click();
+    // isVisible() does not wait; waitFor does (the popup appears after a delay, if it is switched on).
+    if (await popup.waitFor({ timeout: 15_000 }).then(() => true, () => false)) {
+      // Two "Close offer" buttons: the full-screen backdrop (its centre is covered by the panel) and the × button.
+      await popup.getByRole("button", { name: /close/i }).last().click();
       await expect(popup).toBeHidden();
-      await page.reload();
+      await page.reload({ waitUntil: "domcontentloaded" });
       await page.waitForTimeout(1500);
       await expect(popup).toBeHidden(); // not shown again right away
     }

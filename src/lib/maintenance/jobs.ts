@@ -157,7 +157,8 @@ export function maintenanceJobs(now: () => Date = () => new Date()): Job[] {
       name: "retry_failed_emails",
       schedule: "hourly",
       async run() {
-        return { resent: await retryFailedEmails(20) };
+        // Small batches: every retry renders an email template, the most CPU-heavy work in these jobs.
+        return { resent: await retryFailedEmails(5) };
       },
     },
     {

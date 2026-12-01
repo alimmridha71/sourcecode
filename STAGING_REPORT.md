@@ -6,9 +6,9 @@ _Last reconciled: 2026-12-01. Every result below comes from an actual run; anyth
 
 | | Staging | Production |
 | --- | --- | --- |
-| Worker | `sourcehub-staging`, version `dc6e56cc-83b9-4529-9d7a-b7575ef656d8` (full marketplace, guarded clean build). Rollback point: `d909afec-e611-4fce-8f5b-c9e68fa56421` | `sourcehub`, version `d7defa3b-497f-4c9c-9941-82ac89128ff2` (unchanged) |
+| Worker | `sourcehub-staging`, version `b1805f05-1a47-4463-9be1-813a1a79f46a` (full marketplace, OpenNext's own entry, guarded clean build); cron Worker `sourcehub-cron-staging` version `be3912b7-b43a-44f1-a474-d0eff4344746`. Rollback point: `d909afec-e611-4fce-8f5b-c9e68fa56421` | `sourcehub`, version `d7defa3b-497f-4c9c-9941-82ac89128ff2` (unchanged) |
 | Database | `sourcecode-staging`: migrations **1–9** (0009 applied 2026-12-01) | `sourcecode`: migrations **1–7** (8 and 9 NOT applied) |
-| Cron Trigger | `17 * * * *` active | not deployed |
+| Cron Trigger | `17 * * * *` on `sourcehub-cron-staging` (separate Worker, Service Binding, one request per job) | not deployed |
 | Email | Resend, real sends with Resend's test sender (`onboarding@resend.dev` → `delivered@resend.dev`). No verified domain. | not configured |
 | Payment gateway sandboxes | **Not tested** (no credentials) | not configured |
 
@@ -27,27 +27,34 @@ Steps:
 | Check | Result (2026-12-01) |
 | --- | --- |
 | `tsc --noEmit`, `eslint .` | ✅ clean |
-| `npm test` (unit + PGlite DB, 18 files) | ✅ **215 / 215** (one test failed once while the machine was under build load, then passed on every re-run) |
+| `npm test` (unit + PGlite DB, 19 files) | ✅ **222 / 222** (final). New: Worker-layout guards, including the cron Worker's per-job calls and its job list matching the app's |
 | `next build` | ✅ |
-| Local e2e (`next start`), desktop + mobile + **tablet** (new) | ✅ 102 tests: 99 passed on the full run; the 3 failures were fixed in the tests (the CSP test got a 90 s budget for six page loads; robots accepts the staging rules) and passed on re-run |
+| Local e2e (`next start`), desktop + mobile + **tablet** (new) | ✅ **102 / 102** (final run: 99, then the 3 failures passed on re-run; they were `page.goto`/server-action timeouts over this machine's slow link to the Sydney database). Test fixes: CSP test 90 s budget; robots accepts staging rules; add-to-cart waits 15 s; checkout waits for its rendered state; the promo-popup test now really waits for the popup and clicks its × button (it used to pass without checking) |
 | `npm run cf:build:staging` (guarded) | ✅ "environment separation verified; secret scan: clean". The first run **failed correctly**: stale production fetch-cache entries from an earlier build. The script now wipes `.next`/`.open-next` first. |
 | Staging smoke | ✅ pages 200, CSP nonce, HSTS, noindex meta, robots `Disallow: /`, sitemap on the staging host only, `/account` + `/admin` → login, cron 401 without/with a wrong secret, Resend webhook 401 on a bad signature |
 | Cron on staging (manual POST with the secret) | ✅ all 8 jobs `ok`; a second call in the same hour: all 8 `skipped` |
-| e2e against the **deployed staging Worker** (3 viewports, 2 workers) | ✅ **100 / 102**. The 2 failures were Cloudflare **Error 1102** pages (CPU limit), not app errors. |
-| Staging integration (`npm run test:staging`: payments, email, maintenance) | ✅ **15 / 15**. Payments use the real staging DB with simulated provider answers. Email: **real Resend** sends, dedupe verified in `email_logs`. Maintenance: real jobs on staging data, idempotent. |
-| Staging UI journeys (`npm run test:staging:ui`, real R2) | ✅ **10 / 10** (one test needed a re-run after a 1102 page). Covers: purchase → admin confirms → exactly one entitlement, signed download, a customer without a purchase gets no link, review moderation, admin features, zero CSP violations. Plus `admin-emails.spec.ts` on the final version: Admin → Emails shows the Resend setup warning and the cron run log (1 / 1). |
+| e2e against the **deployed staging Worker** (3 viewports) | ✅ final, 1 worker, OpenNext's own entry: **101 / 102**. The 1 failure was `ECONNRESET` on this machine's connection; no 1102, no assertion failures. Earlier runs on the custom entries had 1102s. |
+| Staging integration (`npm run test:staging`: payments, email, maintenance) | ✅ **16 / 16** (one email test hit a 10 s connection timeout to Supabase from this machine and passed on re-run). Payments use the real staging DB with simulated provider answers. Email: **real Resend** sends, dedupe verified in `email_logs`. Maintenance: real jobs on staging data, idempotent. |
+| Staging UI journeys (`npm run test:staging:ui`, real R2) | ✅ **14 / 14** on the final version (1 skipped: an opt-in CPU probe). The login helper now retries only Cloudflare 1102 / error-boundary responses (max 3, each logged); a wrong password still fails at once. DB helper calls retry connection errors only. The review test sets up its own verified purchase. Covers: purchase → admin confirms → exactly one entitlement, signed download, a customer without a purchase gets no link, review moderation, admin features, zero CSP violations. Plus `admin-emails.spec.ts` on the final version: Admin → Emails shows the Resend setup warning and the cron run log (1 / 1). |
+| Scheduled cron (real, unattended) | ✅ **05:17 UTC (11:17 BD)**: the old entry's trigger ran 4 hourly jobs `ok`, and the daily ones correctly skipped. Confirmed in `maintenance_runs` and the Worker log (outcome ok, 335 ms CPU). ✅ **06:17 UTC (12:17 BD)**: the new cron Worker's first run. It started the jobs through the Service Binding, but that single request was cut off in `retry_failed_emails`; this led to the one-request-per-job design. The cut-off job self-heals: a run left `running` for 30 minutes is retried as attempt 2. **Verified:** at 06:48 `retry_failed_emails` ran as attempt 2 → `ok`, so all four 06:00 hourly jobs are `ok`. The per-job route was then verified by hand (unknown job 400, no secret 401, completed jobs skipped, the missed `lead_webhooks` ran `ok`). |
+| Test-data audit | The earlier fake-clock maintenance test had cancelled **11 staging test-account orders younger than 48 h**. All 11 were restored to pending. Only confirmed test-seeded rows were deleted: 2 orders, 2 leads, 27 fake-period run rows and 3 reminder logs. The test now acts on real time only, checks that no order younger than 48 h is cancelled, and cleans up after itself. No production data was touched. |
 | Payment gateway sandboxes | ❌ **not run**: no SSLCommerz, bKash or Stripe sandbox credentials. 19 adapter tests are **MOCK** (labelled). |
 
-**Performance finding:** the first deploy used a wrapper object as the Worker entry, and it measurably raised per-request CPU. Staging returned Error 1102 on 4–6 of 15 sequential requests. A/B tests on the same build:
+**Performance finding (Worker entry):** every custom entry around OpenNext's handler raised per-request CPU on the Workers Free plan and caused Error 1102. Interleaved A/B tests on the same build:
 
-| Variant | OK requests |
+| Worker entry | Sequential requests OK |
 | --- | --- |
-| Previous code | 12/12 |
-| Stock OpenNext entry | 15/15 |
-| Wrapper entry | 11/15 |
-| Final entry (`scheduled` attached to OpenNext's handler) | 15/15 sequential, 16/16 across 8 pages |
+| Wrapper object `{ fetch: handler.fetch, scheduled }` | 11/15 and 8/12 |
+| `scheduled` attached to OpenNext's handler | 27/30 |
+| **OpenNext's own entry (final)** | **30/30**, then 15/15 after the final deploy |
 
-Under parallel load, Error 1102 can still occur on the current Workers plan (pages use 20–450 ms of CPU). **Workers Paid** is recommended before launch (owner decision; nothing purchased).
+**Final layout:**
+- The app Worker runs `.open-next/worker.js` unchanged, with no Cron Trigger.
+- The hourly trigger lives in a separate Worker, `sourcehub-cron-staging` (`workers/cron`). It has no public URL and calls the app through a Service Binding, **one request per job**.
+- One request per job was needed because, when all 8 jobs ran in one request, the run at 06:17 was cut off during `retry_failed_emails` and `lead_webhooks` never ran. Per-job CPU measured afterwards: 8–32 ms.
+- `tests/unit/worker-entry.test.ts` keeps this layout from regressing.
+
+Error 1102 still occurs occasionally under sustained load: 1 of 637 requests in one window, and one page in a full e2e run. The account is on **Workers Free**, which limits CPU per request and allows only 5 Cron Triggers per account. 4 of those 5 are used by other projects' Workers. **Workers Paid** removes both limits (owner decision; nothing purchased).
 
 ---
 

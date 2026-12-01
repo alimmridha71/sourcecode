@@ -1,6 +1,6 @@
 # Deployment — Cloudflare Workers (OpenNext)
 
-> **Status (2026-12-01):** Staging runs the complete marketplace (`dc6e56cc`, migrations 1–9, hourly cron, Resend test email). Production is unchanged (`d7defa3b`, migrations 1–7). Production release blockers: `RELEASE_READINESS.md`.
+> **Status (2026-12-01):** Staging runs the complete marketplace (app `b1805f05` + cron Worker `sourcehub-cron-staging`, migrations 1–9, Resend test email). Production is unchanged (`d7defa3b`, migrations 1–7). Production release blockers: `RELEASE_READINESS.md`.
 
 The app is deployed as a Cloudflare Worker using `@opennextjs/cloudflare`. Configuration lives in `wrangler.jsonc` and `open-next.config.ts`.
 
@@ -11,10 +11,10 @@ The app is deployed as a Cloudflare Worker using `@opennextjs/cloudflare`. Confi
 | | Production | Staging |
 | --- | --- | --- |
 | Worker | `sourcehub` → https://sourcehub.flixbangla.workers.dev | `sourcehub-staging` → https://sourcehub-staging.flixbangla.workers.dev |
-| Live version | `d7defa3b-497f-4c9c-9941-82ac89128ff2` (app commit `715bd15`) | `dc6e56cc-83b9-4529-9d7a-b7575ef656d8` (full marketplace); rollback `d909afec-…` |
+| Live version | `d7defa3b-497f-4c9c-9941-82ac89128ff2` (app commit `715bd15`) | `b1805f05-1a47-4463-9be1-813a1a79f46a` (full marketplace, OpenNext's own entry); rollback `d909afec-…` |
 | Supabase | `sourcecode`, migrations 1–7 (**8 and 9 not applied**) | `sourcecode-staging`, migrations 1–9 |
 | R2 bucket (binding `FILES`) | `sourcecode` (private) | `sourcecode-staging` (private) |
-| Cron Trigger (`17 * * * *`) | not deployed (ships with the marketplace release) | **active** |
+| Maintenance cron (`17 * * * *`) | not deployed: needs a free Cron Trigger slot (Free plan: 5 per account, all used) | **active** on `sourcehub-cron-staging` |
 | Email | not configured | Resend, test sender `onboarding@resend.dev` only |
 | Custom domain | none | none |
 | CI deploy | manual, needs `CLOUDFLARE_API_TOKEN` (missing) | manual, same |
@@ -208,11 +208,20 @@ No R2 CORS is needed, because uploads and downloads go through the Worker.
 4. Supabase Auth emails (sign-up confirmation, password reset): Supabase → Authentication → SMTP → host `smtp.resend.com`, port 465, user `resend`, password = a Resend API key, sender = the verified domain.
 5. Check: **Admin → Emails** shows the setup check (domain verified?) and the delivery log. Failed sends are retried 3 times immediately and again hourly by the maintenance job. Each business event has a dedupe key, so one event never sends two emails.
 
-## 6. Scheduled maintenance (Cloudflare Cron Trigger)
+## 6. Scheduled maintenance (separate cron Worker)
 
-`wrangler.jsonc` sets `"main": "custom-worker.mjs"` and `"triggers": { "crons": ["17 * * * *"] }` (hourly at :17 UTC, for both environments).
+- **App Worker** (`wrangler.jsonc`): `"main": ".open-next/worker.js"`, OpenNext's own entry, unchanged, with `"triggers": { "crons": [] }`. Custom entries around it raised per-request CPU and caused Error 1102 (`STAGING_REPORT.md`).
+- **Cron Worker** (`workers/cron/`): `sourcehub-cron` / `sourcehub-cron-staging`, Cron Trigger `17 * * * *` (hourly at :17 UTC). It has no public URL (`workers_dev: false`).
+  - Its `scheduled` handler calls the app through a **Service Binding** (`APP`), one request per job: `POST /api/cron/maintenance?job=<name>` with `CRON_SECRET`.
+  - The jobs run one after another, so each one has its own CPU budget.
+  - Its only secret is `CRON_SECRET`, the same value as the app's.
 
-The `scheduled` handler in `custom-worker.mjs` calls the app's own `POST /api/cron/maintenance` with `CRON_SECRET`. It is attached to OpenNext's handler object rather than a wrapper: a wrapper object measurably raised per-request CPU and caused Error 1102 on staging.
+```bash
+npx wrangler secret put CRON_SECRET -c workers/cron/wrangler.jsonc --env staging   # once
+npm run deploy:cron:staging      # also part of npm run deploy:staging; checks the secret afterwards
+```
+
+**Cron Trigger slots:** Workers Free allows 5 per account. They are all in use (4 by other projects, 1 by `sourcehub-cron-staging`), so the production cron Worker needs Workers Paid or a freed slot.
 
 | Job | Period | What it does |
 | --- | --- | --- |
@@ -229,8 +238,9 @@ The `scheduled` handler in `custom-worker.mjs` calls the app's own `POST /api/cr
 - A failed job retries on the next tick, up to 3 attempts. After the final failure it sends one admin alert.
 - A failed job never stops the others.
 - Download checks never depend on this job, because they compare expiry dates live.
-- Manual run: `curl -X POST https://<host>/api/cron/maintenance -H "Authorization: Bearer $CRON_SECRET"`.
-- Monitoring: the `maintenance_runs` table (admins can read it) and `npx wrangler tail [--env staging]`.
+- Manual run: `curl -X POST "https://<host>/api/cron/maintenance?job=lead_webhooks" -H "Authorization: Bearer $CRON_SECRET"`. Leave out `?job=` to run every job in one request.
+- A run cut off mid-job (e.g. the CPU limit) leaves its row `running`. After 30 minutes it counts as stale and is retried on the next tick.
+- Monitoring: Admin → Emails → *Scheduled maintenance* (latest runs), the `maintenance_runs` table, and `npx wrangler tail -c workers/cron/wrangler.jsonc --env staging` (one summary line per tick).
 
 ## 7. After deploying
 

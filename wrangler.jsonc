@@ -1,8 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sourcehub",
-  // custom-worker.mjs = the OpenNext app + a Cron Trigger handler (scheduled maintenance).
-  "main": "custom-worker.mjs",
+  // OpenNext's own Worker entry, unchanged. (A custom entry wrapping it raised per-request CPU and caused
+  // Error 1102 on staging; scheduled maintenance runs in the separate cron Worker: workers/cron/wrangler.jsonc.)
+  "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
@@ -10,8 +11,8 @@
     "binding": "ASSETS"
   },
   "observability": { "enabled": true },
-  // Scheduled maintenance: every hour at :17. Daily jobs run once per UTC day; failed jobs retry next hour.
-  "triggers": { "crons": ["17 * * * *"] },
+  // No Cron Trigger on the app Worker (empty list also removes any earlier one). See workers/cron/.
+  "triggers": { "crons": [] },
   // Private R2 bucket for product files (and product images under images/).
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "sourcecode" }],
   // Cloudflare rate limiter (shared across Worker instances). Used for login/register/reset/checkout/
@@ -28,6 +29,7 @@
     // Never point staging at production data or keys. Build with: node scripts/cf-build-clean.mjs --env staging
     "staging": {
       "name": "sourcehub-staging",
+      "triggers": { "crons": [] },
       // remote: true → local "wrangler dev --env staging" uses the REAL staging bucket (deploys ignore it).
       "r2_buckets": [{ "binding": "FILES", "bucket_name": "sourcecode-staging", "remote": true }],
       "ratelimits": [{ "name": "EDGE_LIMITER", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } }],

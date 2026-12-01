@@ -1,0 +1,25 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Hourly maintenance trigger for the PRODUCTION app Worker. Deploy: npm run deploy:cron (owner approval).
+  // Needs one secret: CRON_SECRET (the same value as the app Worker's), set with
+  //   npx wrangler secret put CRON_SECRET -c workers/cron/wrangler.jsonc [--env staging]
+  "name": "sourcehub-cron",
+  "main": "index.mjs",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "observability": { "enabled": true },
+  // Every hour at :17 UTC. Daily jobs run once per UTC day; a failed job retries on the next tick.
+  "triggers": { "crons": ["17 * * * *"] },
+  // Calls the app Worker directly (no public internet hop).
+  "services": [{ "binding": "APP", "service": "sourcehub" }],
+  "vars": { "APP_URL": "https://sourcehub.flixbangla.workers.dev" },
+  "env": {
+    "staging": {
+      "name": "sourcehub-cron-staging",
+      "workers_dev": false,
+      "triggers": { "crons": ["17 * * * *"] },
+      "services": [{ "binding": "APP", "service": "sourcehub-staging" }],
+      "vars": { "APP_URL": "https://sourcehub-staging.flixbangla.workers.dev" }
+    }
+  }
+}
