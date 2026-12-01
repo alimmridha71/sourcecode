@@ -1,96 +1,140 @@
 # Release readiness — SourceHub
 
-> **Status (2026-12-01): staging release complete; production NOT released.**
-> Staging runs the complete marketplace: app Worker `b1805f05` (OpenNext's own entry) plus cron Worker `sourcehub-cron-staging`, migrations **1–9**, hourly maintenance, and real Resend email (Resend's test sender only).
-> Production is unchanged: it still runs `d7defa3b` (app commit `715bd15`) with migrations 1–7.
-> The production blockers are listed below. **The marketplace is not production-ready.**
+> **Status (2026-12-01, 09:50 UTC): staging release verified; production NOT released and NOT production-ready.**
+> - **Staging:** app Worker `7155508e-3088-4ebf-9b9e-ec58a4c615cf` and cron Worker `4e4a2394-adcb-4efa-b7cd-c61a28e203eb` (both deployed 09:12 UTC), migrations **1–9**.
+> - **Production:** unchanged, `d7defa3b-497f-4c9c-9941-82ac89128ff2` with migrations 1–7.
+> - **Open blockers:** gateway sandbox credentials, a Resend sending domain, the Workers Free plan limits, and the owner pushing to GitHub (§4).
 
-_No secret values appear in this document. Status words: **Implemented** (code exists), **Automated tests passed**, **Mock tests passed** (provider answers simulated, clearly labelled), **Real sandbox tests passed**, **Live integrations verified**._
+_No secret values appear in this document. Status words: **Implemented** · **Automated tests passed** · **Mock tests passed** (provider answers simulated, labelled MOCK) · **Real sandbox tests passed** · **Live (production) verified**._
 
-## 1. Where everything stands
+## 1. Final verification results (2026-12-01)
 
-| Area | Implemented | Automated tests | Mock tests | Real sandbox / staging tests | Live (production) |
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Typecheck, lint | **PASS** | clean |
+| Unit + DB tests | **PASS** 240/240 | 20 files. Includes the production migration path test, Worker-layout guards and assistant regressions |
+| CI-equivalent run on a clean checkout (no `.env` files) of the exact commit | **PASS** | `npm ci` → typecheck → lint → test (240/240) → build → e2e (78 passed, 24 skipped: they need a database, same as on GitHub) → guarded Cloudflare build (secret scan clean). It found and fixed a flaky signed-token test (failed 1 run in 64). |
+| GitHub Actions (remote) | **PASS on `a0bcc0e`**, the last pushed commit | The newer local commits (everything after `a0bcc0e`) are not pushed (the pasted GitHub token is compromised and was not used), so remote CI has not run on them |
+| Staging e2e (deployed Worker, desktop + mobile + tablet, 1 worker) | **PASS** 102/102 | No errors |
+| Staging integration (`npm run test:staging`) | **PASS** 17 passed, 7 **skipped** | The skips are the gateway sandbox tests (no credentials). Real Resend sends, maintenance jobs on real data, payment flow with simulated provider answers |
+| Staging UI journeys (real R2, admin) | **PASS** 14/14 | Purchase → admin confirm → exactly one entitlement → signed download; a non-buyer gets no link; review moderation; admin pages with zero CSP violations |
+| Staging security checks | **PASS** 33/33 | See below |
+| Secret scan of the **live** staging Workers | **PASS** | App bundle 43.2 MB and cron bundle 5,989 bytes downloaded from Cloudflare and scanned against 13 known secret values: none found |
+| Production migration path 1–7 → 0008 → 0009 | **PASS** (simulated on PGlite) | `tests/db/upgrade-0008-0009.test.ts`: existing rows unchanged, new constraints/RLS/grants work, rollback newest-first without data loss, re-apply. Not run on production. |
+| `db-apply` production guard | **PASS** | Production is refused without `--confirm-production=<ref>` (also with `--seed`, and with a wrong ref); unknown databases are refused; the staging `--dry-run` was read-only and reported 9/9 applied |
+| Cron (see §2) | **PASS**, with one missed tick (cause **INCONCLUSIVE**) | |
+| Payment gateway sandboxes | **NOT RUN** | No credentials anywhere |
+| Real customer email | **NOT POSSIBLE YET** | No verified domain in Resend |
+
+**Security checks:**
+- **Headers:** nonce CSP, frame protection, HSTS, nosniff, Referrer-Policy, no `X-Powered-By`.
+- **Login walls:** `/admin`, `/admin/orders`, `/account` and `/account/downloads` all redirect to login.
+- **Protected endpoints:**
+  - cron without a secret and with a wrong secret → 401;
+  - forged Resend webhook signature → 401; forged Stripe webhook signature → rejected;
+  - downloads without a session → refused; forged file token → rejected;
+  - admin upload without a session → rejected;
+  - assistant called from another origin → 403.
+- **Anonymous (public) key:**
+  - it reads 0 rows, or is refused, on 12 private tables: orders, payments, profiles, entitlements, licenses, email_logs, maintenance_runs, payment_reviews, checkout_leads, audit_logs, the migration log and rate_limits;
+  - it sees no unpublished products and cannot call `purge_rate_limits`;
+  - a forged legacy JWT key → 401.
+
+## 2. Cron verification — PASS, one missed tick INCONCLUSIVE
+
+**Configuration (inspected):**
+- `workers/cron/wrangler.jsonc` → `sourcehub-cron-staging`, trigger `17 * * * *`. Cloudflare crons run in **UTC**, so this is every hour at :17 UTC (11:17, 12:17… Bangladesh time).
+- No public URL. Service Binding `APP` → `sourcehub-staging`. Secret `CRON_SECRET` is set.
+- The app Worker has no trigger of its own; Cloudflare's schedules API shows `[]` for both app Workers.
+- The handler posts to `/api/cron/maintenance?job=<name>` with the secret, once per job, for 8 jobs in sequence, and logs one summary line.
+
+**Evidence of unattended scheduled runs** (rows in `maintenance_runs`, created at :17 with no manual calls in those hours):
+
+| Hour (UTC) | Result |
+| --- | --- |
+| 05:17 | 4/4 hourly jobs `ok` (old trigger on the app Worker) |
+| 06:17 | First run of the cron Worker. Single request, cut off in `retry_failed_emails`, which then recovered as attempt 2. This led to the one-request-per-job design. |
+| **07:17** | **4/4 `ok`, attempt 1** (current per-job design) |
+| **08:17** | **4/4 `ok`, attempt 1** |
+| 09:17 | **No rows: the tick did not run.** |
+
+Daily jobs ran once at 03:57, and every later call correctly skipped them.
+
+**Manual scheduled-event test** with Wrangler's supported method (`wrangler dev --remote --test-scheduled` on the cron Worker, real Service Binding to staging, `GET /__scheduled?cron=17+*+*+*+*`) at 09:45 UTC:
+- **Run 1:** `expire_access`, `cancel_stale_orders` and `retry_failed_emails` → `ok`. `lead_webhooks` was skipped (a manual route call had already done it at 09:34), and the daily jobs were skipped.
+- **Run 2:** all 8 `skipped` — **idempotent**.
+- The database agrees: 28 rows today, 28 unique (job, period) pairs, nothing stuck, nothing failed.
+
+**Cloudflare invocation history vs the app's records:**
+- GraphQL `workersInvocationsScheduled` lists only the 06:17 invocation, although the database proves 07:17 and 08:17 ran. The history is incomplete and **cannot confirm or rule out** a tick.
+- The Workers observability API refused this login (403).
+
+**The 09:17 miss:** the cron Worker was redeployed at 09:12:05, 5 minutes before that tick. Cloudflare documents that schedule changes can take several minutes to propagate, which is the **probable** cause. It is **not proven**, so it is marked INCONCLUSIVE.
+
+**Owner check:** the `maintenance_runs` rows for `2026-12-01T10` (and later hours) show whether unattended ticks resumed. Admin → Emails → *Scheduled maintenance* shows the same list.
+
+## 2a. Status by feature
+
+| Area | Implemented | Automated tests | Mock tests | Real sandbox / staging | Live (production) |
 | --- | --- | --- | --- | --- | --- |
-| Storefront, cart, checkout, orders, invoices | ✅ | ✅ unit + DB + e2e (3 viewports) | — | ✅ against the deployed staging Worker | old version only |
-| Downloads (private R2, signed links) | ✅ | ✅ | — | ✅ real staging bucket, through the UI | old version only |
-| Licenses, memberships, reviews, support, wishlist | ✅ | ✅ | — | ✅ staging UI journeys | old version only |
-| Admin dashboard (orders, payments review queue, products, coupons, CMS, leads, emails, audit log) | ✅ | ✅ | — | ✅ staging UI journeys | old version only |
-| Manual bKash / Nagad (TrxID, admin confirms) | ✅ | ✅ | — | ✅ staging: purchase → confirm → exactly one entitlement | switched off (no number) |
-| SSLCommerz | ✅ | ✅ | ✅ 19 adapter tests (MOCK) + 8 payment-flow tests (simulated provider answers) | ❌ **no sandbox credentials** | ❌ |
-| bKash Tokenized Checkout | ✅ | ✅ | ✅ (MOCK) | ❌ **no sandbox credentials** | ❌ |
-| Stripe Checkout + webhook | ✅ | ✅ | ✅ (MOCK) | ❌ **no test keys** | ❌ |
-| Nagad merchant API | ❌ not built (manual Nagad + Nagad through SSLCommerz instead) | — | — | — | — |
-| Email (Resend): 18 templates, retry ×3, exactly-once keys, delivery webhook | ✅ | ✅ | ✅ dedupe/retry (MOCK) | ✅ **real Resend sends** to Resend test inboxes from staging; dedupe verified in the staging DB | ❌ not configured |
-| Scheduled maintenance (separate cron Worker, 8 jobs, one request per job, run log, retries, failure alert) | ✅ | ✅ runner + Worker-layout tests | — | ✅ on staging: unattended runs at 05:17 and 06:17 UTC recorded in `maintenance_runs`; jobs idempotent; per-job route verified | ❌ not deployed (needs a free cron slot or Workers Paid) |
-| Environment separation + secret scanning of every build | ✅ | ✅ 12 guard tests | — | ✅ staging build verified clean (it caught and blocked a stale production cache) | ✅ CI |
-| SEO (noindex outside production, canonical, sitemap) | ✅ | ✅ e2e | — | ✅ staging is noindex + robots disallow-all | old version only |
-| Custom domain | config + guide only | — | — | — | ❌ none (owner decision) |
+| Storefront, cart, checkout, orders, invoices | ✅ | ✅ | — | ✅ | old version only |
+| Downloads (private R2, signed links) | ✅ | ✅ | — | ✅ real staging bucket | old version only |
+| Licenses, memberships, reviews, support, wishlist, admin | ✅ | ✅ | — | ✅ | old version only |
+| Manual bKash / Nagad (TrxID, admin confirms) | ✅ | ✅ | — | ✅ | off (no number set) |
+| SSLCommerz / bKash Tokenized / Stripe | ✅ | ✅ | ✅ 19 adapter tests (MOCK) | ❌ **not run: no credentials** (suite ready, reports SKIPPED) | ❌ |
+| Nagad merchant API | ❌ not built (Nagad via SSLCommerz or manual) | — | — | — | — |
+| Email (Resend): templates, retry, exactly-once, delivery webhook | ✅ | ✅ | ✅ (MOCK) | ✅ real sends to Resend **test inboxes** only | ❌ |
+| Maintenance cron (separate Worker, per-job) | ✅ | ✅ | — | ✅ §2 | ❌ needs a cron slot |
+| Shopping assistant (catalogue, categories, prices; Bangla/Banglish/English) | ✅ | ✅ 28 tests | — | ✅ live staging catalogue | old version only |
+| Environment separation + secret scanning | ✅ | ✅ | — | ✅ | ✅ |
 
-## 2. Current production state (unchanged on 2026-12-01)
+## 3. Current state
 
-| Item | State |
-| --- | --- |
-| URL | https://sourcehub.flixbangla.workers.dev (no custom domain) |
-| Worker version | **`d7defa3b-497f-4c9c-9941-82ac89128ff2`**: app commit `715bd15`, clean build, rotated secrets |
-| Database | `sourcecode` (Sydney): migrations **1–7**. **Migrations 8 and 9 NOT applied.** |
-| Keys | Rotated publishable and secret keys; legacy keys disabled |
-| Payments / Email / Cron | None configured; customers cannot pay online |
-
-## 3. Current staging state
-
-| Item | State |
-| --- | --- |
-| URL | https://sourcehub-staging.flixbangla.workers.dev (noindex) |
-| Worker version | **`b1805f05-1a47-4463-9be1-813a1a79f46a`**: full marketplace, OpenNext's own entry, clean guarded build |
-| Cron Worker | `sourcehub-cron-staging`, version `be3912b7-…`: `17 * * * *`, Service Binding to the app, no public URL, secret `CRON_SECRET` |
-| Rollback point | `d909afec-e611-4fce-8f5b-c9e68fa56421` (previous code + email secrets); before that `9ae30fb7-…` |
-| Database | `sourcecode-staging` (Singapore): migrations **1–9** |
-| Worker secrets | 9 set: the 5 required, plus `RESEND_API_KEY`, `EMAIL_FROM` (Resend's `onboarding@resend.dev`), `ADMIN_NOTIFICATION_EMAIL` (`delivered@resend.dev`) and `NEXT_PUBLIC_GOOGLE_AUTH_ENABLED`. No gateway credentials. |
+| | Production | Staging |
+| --- | --- | --- |
+| Workers | `sourcehub` → `d7defa3b` | `sourcehub-staging` → `7155508e`; `sourcehub-cron-staging` → `4e4a2394` |
+| Database | migrations 1–7 | migrations 1–9 |
+| Worker secrets | 5 required | 9 (5 required + Resend key, sender, admin address, Google flag) + `CRON_SECRET` on the cron Worker |
+| Gateways / email / cron | none | no gateways; Resend test sender; cron active |
 
 ## 4. Blockers before a production release
 
-| # | Blocker | Type | What unblocks it |
-| --- | --- | --- | --- |
-| 1 | **Cloudflare Workers Free plan.** (a) CPU limit (Error 1102): rare with OpenNext's own entry (1 in 637 requests in one window), but it still occurs under sustained load, and production has the same exposure with real traffic. (b) Only 5 Cron Triggers per account and all are used (4 by other projects), so production maintenance cannot be scheduled. | Plan / owner decision | **Workers Paid** removes both. Re-run e2e in parallel afterwards. Nothing was purchased. |
-| 2 | Gateway sandbox credentials missing: SSLCommerz store ID and password; bKash app key, app secret, username and password; Stripe test secret key and webhook secret | Credentials | Set them on staging (`wrangler secret put … --env staging`) and run the sandbox checklist in `docs/PAYMENT_SETUP.md` |
-| 3 | No verified sending domain in Resend: only Resend's test sender works, so real customers cannot receive email | Owner decision (domain) | Add and verify a domain in Resend, then set `EMAIL_FROM` and `RESEND_WEBHOOK_SECRET` (`docs/DEPLOYMENT.md` → Email) |
-| 4a | Earlier test damage on staging | Resolved | 11 staging test orders wrongly auto-cancelled by a fake-clock test were restored; the test was fixed and guarded |
-| 4 | Migrations 8 and 9 not on production | Release step | Apply together with the code deploy (section 6) |
-| 5 | GitHub: new commits are local only (the chat-pasted token is compromised and was not used) | Owner action | The owner pushes `main`; CI then runs automatically |
-| 6 | Credential revocations (GitHub PAT, Supabase PAT, old Cloudflare/R2 keys) | Owner, already planned | Owner handles separately. These credentials are never used by builds or integrations. |
-| 7 | CI deploy secret `CLOUDFLARE_API_TOKEN` and the variables per environment | Owner | Only needed for deploys from GitHub Actions; local deploys work |
-| 8 | Test data (DEMO products and reviews, `WELCOME10`, test accounts) | Before launch | Remove in the admin dashboard |
-
-## 5. Migrations awaiting production
-
-| Migration | What | Rollback |
+| # | Blocker | Owner action required |
 | --- | --- | --- |
-| `20261130000008_security_hardening.sql` | Payment review queue, locked review columns, safer payment functions | `supabase/rollback/20261130000008_security_hardening.down.sql` |
-| `20261201000009_email_and_maintenance.sql` | `email_logs` dedupe key and delivery fields; `maintenance_runs`; `purge_rate_limits()` | `supabase/rollback/20261201000009_email_and_maintenance.down.sql` |
+| 1 | **Payment sandbox credentials** (none exist) | Create sandbox accounts and provide, as **staging** Worker secrets and in `.env.staging`: **SSLCommerz** `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`. **bKash** `BKASH_APP_KEY`, `BKASH_APP_SECRET`, `BKASH_USERNAME`, `BKASH_PASSWORD`. **Stripe** `STRIPE_SECRET_KEY` (`sk_test_…`), plus `STRIPE_WEBHOOK_SECRET` from a test-mode webhook pointing at `…/api/payments/stripe/webhook`. Then follow `docs/PAYMENT_SETUP.md` → *Sandbox checklist*. Live keys come later, for production only. |
+| 2 | **Resend sending domain** (account has 0 domains) | Add and verify a domain in Resend (SPF/DKIM DNS records), then set `EMAIL_FROM` (e.g. `SourceHub <orders@yourdomain>`). Create a Resend webhook → `RESEND_WEBHOOK_SECRET`. Point Supabase Auth SMTP at Resend. **Rotate the Resend API key that was pasted in chat** and set the new one with `wrangler secret put RESEND_API_KEY`. See `docs/DEPLOYMENT.md` §5b. |
+| 3 | **Cloudflare Workers Free plan** | (a) Occasional Error 1102 (CPU limit) under sustained load. (b) All 5 Cron Trigger slots are used, 4 by other projects, so production's cron Worker cannot be scheduled. **Workers Paid** fixes both, or free a cron slot. |
+| 4 | **GitHub push** | Push `main` (all commits after `a0bcc0e`) with your own credentials, then confirm the Actions run is green |
+| 5 | **Production migrations 8 + 9** | Follow `docs/PRODUCTION_MIGRATION.md`: `--dry-run` first, backup, then apply with `--confirm-production`, then deploy at once. Needs the production DB connection string in the shell only. |
+| 6 | Credential revocations (GitHub PAT, Supabase PAT, old Cloudflare/R2 keys) | Already planned by the owner. These credentials are not used by any build or integration. |
+| 7 | CI deploy secret `CLOUDFLARE_API_TOKEN` + per-environment variables | Only for deploys from GitHub Actions |
+| 8 | Test data (DEMO products and reviews, `WELCOME10`, test accounts) | Remove before launch |
 
-Both are applied and tested on staging. The new code needs both, so apply them **first** and deploy the code **immediately** after.
+## 5. Production release procedure (owner approval required)
 
-## 6. Production release procedure (requires owner approval)
-
-1. Clear blockers 1–3 and 5. Record rollback points: `npx wrangler deployments status` (expect `d7defa3b…`), and `select name from public._sourcehub_migrations`.
-2. Back up the database (dashboard backup, or `supabase db dump`).
-3. Final staging check on the exact commit: `npm run deploy:staging`, `npm run test:staging`, `npm run test:staging:ui`, and e2e against staging.
-4. Set the new production Worker secrets: Resend, gateway live keys, `ADMIN_NOTIFICATION_EMAIL` (`npx wrangler secret put …`). Then run `npm run check:secrets:production`.
-5. Clean build: `npm run cf:build:clean`. It must end with "environment separation verified; secret scan: clean".
-6. Upload without going live: `node node_modules/@opennextjs/cloudflare/dist/cli/index.js upload`, and note the version ID.
-7. Apply migrations 8 and 9: `npm run db:migrate` (needs `SUPABASE_DB_URL` or a **new** Supabase access token).
-8. Deploy at once: `npx wrangler versions deploy <id>@100% -y`. Then deploy the cron Worker: set `CRON_SECRET` on it (`npx wrangler secret put CRON_SECRET -c workers/cron/wrangler.jsonc`) and run `npm run deploy:cron`. **The account must have a free Cron Trigger slot.** All 5 Free-plan slots are in use (4 by other projects), so this needs Workers Paid or a freed slot.
-9. Verify:
-   - pages return 200 and the CSP has a nonce;
+1. Clear blockers 1–4.
+2. Run the final staging check on the exact commit: `npm run deploy:staging`, `npm run test:staging`, `npm run test:staging:ui`, and e2e against staging.
+3. Set the production Worker secrets: Resend, live gateway keys, `ADMIN_NOTIFICATION_EMAIL`. Then run `npm run check:secrets:production`.
+4. Run the clean build: `npm run cf:build:clean` must report "environment separation verified; secret scan: clean".
+5. Migrate and deploy exactly as in `docs/PRODUCTION_MIGRATION.md`:
+   - `--dry-run`;
+   - backup;
+   - upload;
+   - `db-apply --confirm-production=hummczdommcrusxbleog`;
+   - `wrangler versions deploy <id>@100%`;
+   - `npm run deploy:cron`.
+6. Verify:
+   - pages return 200 with a nonce CSP;
    - production e2e passes;
-   - Admin → Payments queue works;
+   - the admin payment queue works;
    - one email is delivered;
-   - the `maintenance_runs` table gets rows at :17;
+   - `maintenance_runs` rows appear at :17;
    - the live bundle scan is clean.
 
-## 7. Rollback
+## 6. Rollback
 
-- **Code first:** `npx wrangler rollback d7defa3b-497f-4c9c-9941-82ac89128ff2` (production) or `npx wrangler rollback d909afec-e611-4fce-8f5b-c9e68fa56421 --env staging`. Rolling staging back to an older app version also needs `npx wrangler delete -c workers/cron/wrangler.jsonc --env staging` (otherwise the cron Worker keeps calling the route). **Never** roll production back to `abc47ade-…` or `ded1fc23-…` (old exposed secrets).
-- **Then the database**, newest first: run `…0009….down.sql`, then `…0008….down.sql`. Delete each one's row from `_sourcehub_migrations`, then run `notify pgrst, 'reload schema';`.
+- **Code first:**
+  - production: `npx wrangler rollback d7defa3b-497f-4c9c-9941-82ac89128ff2` (**never** `abc47ade` or `ded1fc23`, which carry the old exposed secrets);
+  - staging: roll back to the previous version and, if needed, `npx wrangler delete -c workers/cron/wrangler.jsonc --env staging`.
+- **Then the database**, newest first: the `0009` down script, then the `0008` down script, as in `docs/PRODUCTION_MIGRATION.md`.
 - **Never** re-enable the legacy Supabase keys.
-- Rollback of 0008 is tested (`tests/db/upgrade-0008.test.ts`). Rollback of 0009 only drops what 0009 added: the email columns, the `maintenance_runs` table and the function.

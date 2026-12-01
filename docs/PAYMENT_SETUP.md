@@ -90,6 +90,29 @@ In **Admin → Orders → (order) → Manual payment confirmation**, you must:
 
 This creates a `manual` payment record and runs the same `mark_order_paid()` function with your admin id. It also writes an `order.manual_payment_confirmed` audit entry.
 
+## Sandbox checklist (staging)
+
+**Status (2026-12-01): not run.** No sandbox credentials exist on staging, in `.env.staging` or in `.env.local`. The automated suite reports these tests as **skipped**, never as passed.
+
+1. Get sandbox credentials from each provider's developer portal (owner account).
+2. Put them in two places on staging. Never use live keys here; the suite refuses to run against a live endpoint or a live Stripe key.
+   - The Worker: `npx wrangler secret put SSLCOMMERZ_STORE_ID --env staging`, and so on for each credential.
+   - `.env.staging` (git-ignored), for the server-side test suite.
+3. Run the automated server-side round trips:
+   ```bash
+   npx vitest run -c vitest.staging.config.ts tests/staging/gateway-sandbox.staging.test.ts
+   ```
+   For each gateway with credentials, this:
+   - creates a real sandbox session;
+   - checks that an unpaid session never verifies as succeeded;
+   - rejects forged input (Stripe: a forged webhook signature).
+4. Do the manual part in the browser on https://sourcehub-staging.flixbangla.workers.dev, using the provider's sandbox card or wallet:
+   - **success** → the order becomes paid, with exactly one entitlement, and the download works;
+   - **failure** and **cancel** → the order stays unpaid;
+   - a **duplicate callback** (reload the return URL) → still one entitlement;
+   - a **refund** from Admin → Orders.
+5. Stripe also needs a test-mode webhook pointing at `/api/payments/stripe/webhook`; its signing secret goes in `STRIPE_WEBHOOK_SECRET`.
+
 ## Testing a gateway end-to-end
 
 1. Use sandbox credentials with `*_SANDBOX=true`.

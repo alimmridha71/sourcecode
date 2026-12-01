@@ -199,6 +199,16 @@ No R2 CORS is needed, because uploads and downloads go through the Worker.
 
 ## 5b. Email (Resend)
 
+**Status (2026-12-01):**
+- **Verified:** the Resend API key works (staging sends real email to Resend's test inboxes; dedupe and retry are verified).
+- **Missing:** the Resend account has **0 domains**, so real customers cannot receive email yet.
+
+**Owner items:**
+1. a domain to send from (DNS access for SPF/DKIM);
+2. `EMAIL_FROM` on that domain;
+3. a Resend webhook and its signing secret, `RESEND_WEBHOOK_SECRET`;
+4. a **new** Resend API key. The key pasted in chat should be rotated: create a new one, set it with `npx wrangler secret put RESEND_API_KEY [--env staging]`, then delete the old one in Resend.
+
 1. In Resend, **add and verify a sending domain** (DNS records: SPF, DKIM, and optionally DMARC). Without it, only `onboarding@resend.dev` can send, and only to the account owner or Resend's test inboxes. That is how staging runs now.
 2. Worker secrets (`--env staging` for staging):
    - `RESEND_API_KEY`
