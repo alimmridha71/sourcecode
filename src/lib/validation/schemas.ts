@@ -248,6 +248,87 @@ export const licenseActivationSchema = z.object({
   action: z.enum(["activate", "deactivate", "check"]).default("activate"),
 });
 
+export const creatorOnboardingSchema = z
+  .object({
+    account_type: z.enum(["member", "creator"]),
+    full_name: trimmed(120).min(2, "Enter your display name"),
+    username: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .max(32)
+      .optional()
+      .transform((v) => (v ? v : null)),
+    bio: optionalText(600),
+    creator_category: optionalText(60),
+    support_price: z.coerce.number().min(10, "Minimum support price is ৳10").max(50000).default(50),
+    avatar_url: optionalUrl,
+    cover_url: optionalUrl,
+    website_url: optionalUrl,
+    facebook_url: optionalUrl,
+    youtube_url: optionalUrl,
+    github_url: optionalUrl,
+  })
+  .superRefine((v, ctx) => {
+    if (v.account_type === "creator") {
+      if (!v.username || !/^[a-z0-9][a-z0-9_-]{1,30}[a-z0-9]$/.test(v.username)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["username"],
+          message: "Creator username must be 3–32 chars (lowercase letters, numbers, - or _)",
+        });
+      }
+    }
+  });
+
+export const creatorProductSchema = z
+  .object({
+    title: trimmed(180).min(3, "Title must be at least 3 characters"),
+    slug: slugSchema,
+    short_description: trimmed(300).min(10, "Short description must be at least 10 characters"),
+    description: trimmed(50000).min(20, "Full description must be at least 20 characters"),
+    category_id: z.uuid("Select a category"),
+    product_type: trimmed(60).default("source-code"),
+    tech_stack: lines(25),
+    features: lines(40),
+    included_files: lines(40),
+    requirements: optionalText(2000),
+    installation_guide: optionalText(20000),
+    demo_url: optionalUrl,
+    video_url: optionalUrl,
+    thumbnail_url: optionalUrl,
+    regular_price: money,
+    sale_price: optionalMoney,
+    current_version: trimmed(30).default("1.0.0"),
+    submit_for_review: checkbox,
+  })
+  .refine((v) => v.sale_price === null || v.sale_price <= v.regular_price, {
+    message: "Sale price cannot exceed regular price",
+    path: ["sale_price"],
+  });
+
+export const creatorPayoutRequestSchema = z.object({
+  amount: z.coerce.number().positive("Enter a valid amount").max(10_000_000),
+  method: z.enum(["bkash", "nagad", "rocket", "bank"]),
+  account_number: trimmed(80).min(5, "Enter your payout account number"),
+  account_name: optionalText(120),
+  bank_name: optionalText(120),
+  branch_name: optionalText(120),
+});
+
+export const supportCheckoutSchema = z.object({
+  creator_id: z.uuid(),
+  units: z.coerce.number().int().min(1).max(100),
+  supporter_name: trimmed(120).min(2, "Enter your name"),
+  supporter_email: emailSchema,
+  supporter_phone: phoneSchema,
+  supporter_message: optionalText(500),
+  payment_method: z.enum(["sslcommerz", "bkash", "stripe", "nagad", "bkash_manual", "nagad_manual"]),
+  idempotency_key: z.uuid(),
+  sender_number: z.string().trim().max(20).optional(),
+  trx_id: z.string().trim().max(30).optional(),
+});
+
 export function formToObject(fd: FormData, multi: string[] = []) {
   const obj: Record<string, unknown> = {};
   for (const [k, v] of fd.entries()) {

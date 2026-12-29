@@ -382,6 +382,155 @@ export type Database = {
 
         ]
       }
+      creator_earnings: {
+        Row: {
+          id: string
+          creator_id: string
+          order_id: string
+          order_item_id: string | null
+          product_id: string | null
+          earning_type: string
+          gross_amount: number
+          platform_fee_rate: number
+          platform_fee: number
+          net_amount: number
+          currency: string
+          status: string
+          supporter_name: string | null
+          supporter_message: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          creator_id: string
+          order_id: string
+          order_item_id?: string | null
+          product_id?: string | null
+          earning_type: string
+          gross_amount: number
+          platform_fee_rate: number
+          platform_fee: number
+          net_amount: number
+          currency?: string
+          status?: string
+          supporter_name?: string | null
+          supporter_message?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          creator_id?: string
+          order_id?: string
+          order_item_id?: string | null
+          product_id?: string | null
+          earning_type?: string
+          gross_amount?: number
+          platform_fee_rate?: number
+          platform_fee?: number
+          net_amount?: number
+          currency?: string
+          status?: string
+          supporter_name?: string | null
+          supporter_message?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_earnings_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_earnings_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_earnings_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_earnings_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_payouts: {
+        Row: {
+          id: string
+          creator_id: string
+          amount: number
+          currency: string
+          method: string
+          account_number: string
+          account_details: Json
+          status: string
+          reference_id: string | null
+          admin_note: string | null
+          processed_by: string | null
+          processed_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          creator_id: string
+          amount: number
+          currency?: string
+          method: string
+          account_number: string
+          account_details?: Json
+          status?: string
+          reference_id?: string | null
+          admin_note?: string | null
+          processed_by?: string | null
+          processed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          creator_id?: string
+          amount?: number
+          currency?: string
+          method?: string
+          account_number?: string
+          account_details?: Json
+          status?: string
+          reference_id?: string | null
+          admin_note?: string | null
+          processed_by?: string | null
+          processed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_payouts_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_payouts_processed_by_fkey"
+            columns: ["processed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       download_logs: {
         Row: {
           id: string
@@ -1237,6 +1386,10 @@ export type Database = {
           client_ip: string | null
           created_at: string
           updated_at: string
+          creator_id: string | null
+          support_units: number | null
+          supporter_name: string | null
+          supporter_message: string | null
         }
         Insert: {
           id?: string
@@ -1266,6 +1419,10 @@ export type Database = {
           client_ip?: string | null
           created_at?: string
           updated_at?: string
+          creator_id?: string | null
+          support_units?: number | null
+          supporter_name?: string | null
+          supporter_message?: string | null
         }
         Update: {
           id?: string
@@ -1295,6 +1452,10 @@ export type Database = {
           client_ip?: string | null
           created_at?: string
           updated_at?: string
+          creator_id?: string | null
+          support_units?: number | null
+          supporter_name?: string | null
+          supporter_message?: string | null
         }
         Relationships: [
           {
@@ -1302,6 +1463,13 @@ export type Database = {
             columns: ["coupon_id"]
             isOneToOne: false
             referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "orders_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -1797,6 +1965,7 @@ export type Database = {
           created_at: string
           updated_at: string
           sale_ends_at: string | null
+          rejection_reason: string | null
         }
         Insert: {
           id?: string
@@ -1843,6 +2012,7 @@ export type Database = {
           created_at?: string
           updated_at?: string
           sale_ends_at?: string | null
+          rejection_reason?: string | null
         }
         Update: {
           id?: string
@@ -1889,6 +2059,7 @@ export type Database = {
           created_at?: string
           updated_at?: string
           sale_ends_at?: string | null
+          rejection_reason?: string | null
         }
         Relationships: [
           {
@@ -1922,6 +2093,18 @@ export type Database = {
           deletion_requested_at: string | null
           created_at: string
           updated_at: string
+          account_type: string
+          username: string | null
+          bio: string | null
+          cover_url: string | null
+          support_price: number
+          creator_category: string | null
+          is_verified: boolean
+          is_featured_creator: boolean
+          creator_suspended: boolean
+          commission_rate_override: number | null
+          social_links: Json
+          onboarding_completed: boolean
         }
         Insert: {
           id: string
@@ -1937,6 +2120,18 @@ export type Database = {
           deletion_requested_at?: string | null
           created_at?: string
           updated_at?: string
+          account_type?: string
+          username?: string | null
+          bio?: string | null
+          cover_url?: string | null
+          support_price?: number
+          creator_category?: string | null
+          is_verified?: boolean
+          is_featured_creator?: boolean
+          creator_suspended?: boolean
+          commission_rate_override?: number | null
+          social_links?: Json
+          onboarding_completed?: boolean
         }
         Update: {
           id?: string
@@ -1952,6 +2147,18 @@ export type Database = {
           deletion_requested_at?: string | null
           created_at?: string
           updated_at?: string
+          account_type?: string
+          username?: string | null
+          bio?: string | null
+          cover_url?: string | null
+          support_price?: number
+          creator_category?: string | null
+          is_verified?: boolean
+          is_featured_creator?: boolean
+          creator_suspended?: boolean
+          commission_rate_override?: number | null
+          social_links?: Json
+          onboarding_completed?: boolean
         }
         Relationships: [
 
@@ -2342,6 +2549,7 @@ export type Database = {
       check_rate_limit: { Args: { p_key: string; p_limit: number; p_window_seconds: number }; Returns: boolean }
       claim_guest_orders: { Args: { p_user: string }; Returns: number }
       consume_download: { Args: { p_user: string; p_product: string; p_file: string; p_entitlement: string; p_membership: string; p_access: string; p_ip?: string; p_ua?: string }; Returns: string }
+      creator_available_balance: { Args: { p_creator: string }; Returns: number }
       current_role_of: { Args: { p_user: string }; Returns: Database["public"]["Enums"]["app_role"] }
       expire_stale_access: { Args: Record<PropertyKey, never>; Returns: undefined }
       generate_license_key: { Args: Record<PropertyKey, never>; Returns: string }
@@ -2356,6 +2564,7 @@ export type Database = {
       purge_rate_limits: { Args: { p_older_than?: number }; Returns: number }
       queue_payment_review: { Args: { p_order_id: string; p_payment_id: string; p_provider: string; p_reason: string; p_amount: number; p_currency: string; p_txn_id: string; p_raw?: Json }; Returns: string }
       record_product_view: { Args: { p_product: string }; Returns: undefined }
+      request_creator_payout: { Args: { p_creator: string; p_amount: number; p_method: string; p_account_number: string; p_details?: Json }; Returns: string }
     }
     Enums: {
       app_role: "customer" | "admin" | "super_admin"
@@ -2367,11 +2576,11 @@ export type Database = {
       license_status: "active" | "revoked" | "expired"
       license_type: "regular" | "extended" | "developer"
       membership_status: "active" | "expired" | "cancelled" | "revoked"
-      order_kind: "products" | "membership"
+      order_kind: "products" | "membership" | "support"
       order_status: "pending" | "paid" | "failed" | "cancelled" | "refunded" | "partially_refunded"
       payment_status: "initiated" | "pending" | "succeeded" | "failed" | "cancelled" | "refunded"
       plan_interval: "monthly" | "yearly" | "lifetime"
-      product_status: "draft" | "published" | "archived"
+      product_status: "draft" | "published" | "archived" | "pending_review" | "rejected"
       review_status: "pending" | "approved" | "rejected"
       ticket_priority: "low" | "normal" | "high" | "urgent"
       ticket_status: "open" | "awaiting_customer" | "awaiting_staff" | "resolved" | "closed"

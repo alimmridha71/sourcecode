@@ -1,14 +1,27 @@
+import Link from "next/link";
+import { Compass, Sparkles } from "lucide-react";
 import { HomeSection } from "@/components/home/sections";
+import { CreatorCard } from "@/components/creator/creator-card";
 import { getHomepageSections } from "@/lib/data/catalog";
+import { getDiscoverCreators } from "@/lib/data/creators";
 import { getSettings } from "@/lib/data/settings";
 import { getDictionary, getDisplayCurrency, getLocale } from "@/lib/i18n";
 import { EmptyState } from "@/components/ui/misc";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { appUrl } from "@/lib/env";
 
 
 export const metadata = { alternates: { canonical: "/" } };
 export default async function HomePage() {
-  const [sections, settings, currency, locale, t] = await Promise.all([getHomepageSections(), getSettings(), getDisplayCurrency(), getLocale(), getDictionary()]);
+  const [sections, settings, currency, locale, t, featuredCreators] = await Promise.all([
+    getHomepageSections(),
+    getSettings(),
+    getDisplayCurrency(),
+    getLocale(),
+    getDictionary(),
+    getDiscoverCreators({ sort: "featured", limit: 4 }),
+  ]);
   const ctx = { currency, usdRate: settings.currency.usd_rate, locale, subscribeLabel: t.subscribe };
   const orgLd = {
     "@context": "https://schema.org",
@@ -28,6 +41,41 @@ export default async function HomePage() {
       ) : (
         sections.filter((s) => s.key !== "announcement").map((s) => <HomeSection key={s.id} s={s} ctx={ctx} />)
       )}
+
+      {/* SupportKori-style Featured Creators & Discover CTA */}
+      <section className="border-t border-line bg-amber-50/40 py-14">
+        <div className="container-page">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">
+                <Compass className="size-3.5" aria-hidden /> Creator Marketplace
+              </span>
+              <h2 className="mt-2 text-2xl font-extrabold text-ink sm:text-3xl">
+                Discover Creators &amp; Digital Storefronts
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                Support creators directly or upload your own digital products and earn commissions on every sale.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/discover" className={buttonVariants({ variant: "outline" })}>
+                Explore Discover →
+              </Link>
+              <Link href="/account/creator" className={cn(buttonVariants(), "bg-amber-400 font-bold text-ink hover:bg-amber-500")}>
+                <Sparkles className="size-4" aria-hidden /> Start Creator Page
+              </Link>
+            </div>
+          </div>
+
+          {featuredCreators.length > 0 ? (
+            <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {featuredCreators.map((c) => (
+                <CreatorCard key={c.id} creator={c} />
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </section>
     </>
   );
 }

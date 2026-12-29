@@ -16,7 +16,7 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const db = createAdminClient();
   const [{ data: o }, { data: events }, { data: ents }, { data: logs }] = await Promise.all([
-    db.from("orders").select("*, order_items(*), payments(*), invoices(invoice_number), profiles(id, email, full_name)").eq("id", id).maybeSingle(),
+    db.from("orders").select("*, order_items(*), payments(*), invoices(invoice_number), profiles!orders_user_id_fkey(id, email, full_name)").eq("id", id).maybeSingle(),
     db.from("payment_events").select("*").eq("order_id", id).order("created_at", { ascending: false }),
     db.from("entitlements").select("id, status, downloads_used, download_limit, products(title)").eq("order_id", id),
     db.from("audit_logs").select("*").eq("entity_type", "order").eq("entity_id", id).order("created_at", { ascending: false }).limit(20),

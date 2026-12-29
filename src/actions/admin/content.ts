@@ -94,6 +94,7 @@ export const saveSettingsAction = adminAction(async (admin, fd) => {
   }
   if (key === "currency" && !(Number(next.usd_rate) > 0)) return { error: "USD rate must be greater than 0." };
   if (key === "tax" && Number(next.rate_percent) > 50) return { error: "Tax rate looks too high." };
+  if (key === "creator" && Number(next.platform_fee_percent) > 90) return { error: "Platform fee cannot exceed 90%." };
   if (key === "security" && (Number(next.download_url_ttl_seconds) < 30 || Number(next.download_url_ttl_seconds) > 900)) return { error: "Download link lifetime must be 30–900 seconds." };
   if (key === "recovery") {
     const { isAllowedWebhookUrl } = await import("@/lib/commerce/leads");

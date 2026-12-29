@@ -30,7 +30,7 @@ export type AccessMembership = {
 export type AccessInput = {
   now: Date;
   profileStatus: "active" | "suspended";
-  product: { id: string; status: "draft" | "published" | "archived"; membership_eligible: boolean };
+  product: { id: string; status: "draft" | "published" | "archived" | "pending_review" | "rejected"; membership_eligible: boolean };
   entitlement: AccessEntitlement | null;
   memberships: AccessMembership[];
 };

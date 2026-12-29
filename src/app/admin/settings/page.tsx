@@ -41,6 +41,10 @@ const titles: Record<keyof SiteSettings, { title: string; help?: string }> = {
     title: "Manual bKash / Nagad payment (Send Money + TrxID)",
     help: "Customers send money to your number and enter the Transaction ID. You check your bKash/Nagad app, then confirm the order in Admin → Orders. Numbers must look like 01XXXXXXXXX. account_type: personal (Send Money) or merchant (Payment).",
   },
+  creator: {
+    title: "Creator Marketplace & Commissions",
+    help: "platform_fee_percent = % taken by platform on creator sales & support tips (e.g. 10 means creator keeps 90%). min_payout_bdt = minimum withdrawal in BDT.",
+  },
 };
 
 export default async function AdminSettings() {

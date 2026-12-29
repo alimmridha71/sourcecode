@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Crown, Download, Heart, History, KeyRound, LayoutDashboard, LifeBuoy, LogOut, Package, Shield, ShieldCheck, Star, UserRound } from "lucide-react";
+import { Crown, Download, Heart, History, KeyRound, LayoutDashboard, LifeBuoy, LogOut, Package, PlusCircle, Shield, ShieldCheck, Sparkles, Star, Upload, UserRound, Wallet } from "lucide-react";
 import { SidebarNav } from "@/components/dashboard/sidebar-nav";
 import { isAdminRole, requireUser } from "@/lib/auth/session";
 import { logoutAction } from "@/actions/auth";
@@ -11,6 +11,10 @@ export default async function AccountLayout({ children }: { children: React.Reac
   const items = [
     ...(isAdminRole(user.role) ? [{ href: "/admin", label: "Admin Panel", icon: <ShieldCheck /> }] : []),
     { href: "/account", label: "Overview", icon: <LayoutDashboard />, exact: true },
+    { href: "/account/creator", label: "Creator Studio", icon: <Sparkles />, exact: true },
+    { href: "/account/creator/products", label: "My Digital Products", icon: <Upload /> },
+    { href: "/account/creator/products/new", label: "Upload Product", icon: <PlusCircle /> },
+    { href: "/account/creator/payouts", label: "Earnings & Payouts", icon: <Wallet /> },
     { href: "/account/orders", label: "My Orders", icon: <Package /> },
     { href: "/account/downloads", label: "My Downloads", icon: <Download /> },
     { href: "/account/membership", label: "My Membership", icon: <Crown /> },

@@ -94,11 +94,17 @@ export async function signedDownloadUrl(key: string, fileName: string, ttlSecond
 }
 
 /** One-time upload URL (10 minutes), bound to a key, content type and exact size. */
-export async function signedUploadUrl(opts: { key: string; contentType: string; contentLength: number; bucket?: "private" | "public" }) {
+export async function signedUploadUrl(opts: {
+  key: string;
+  contentType: string;
+  contentLength: number;
+  bucket?: "private" | "public";
+  endpoint?: "/api/admin/upload" | "/api/creator/upload";
+}) {
   if (storageMode() === "binding") {
     const { secret } = requireBinding();
     const token = await signToken<UploadClaims>({ k: opts.key, t: opts.contentType, s: opts.contentLength }, secret, 600);
-    return `/api/admin/upload?t=${encodeURIComponent(token)}`;
+    return `${opts.endpoint ?? "/api/admin/upload"}?t=${encodeURIComponent(token)}`;
   }
   return getSignedUrl(s3(), new PutObjectCommand({ Bucket: s3Bucket(opts.bucket ?? "private"), Key: opts.key, ContentType: opts.contentType, ContentLength: opts.contentLength }), {
     expiresIn: 600,
