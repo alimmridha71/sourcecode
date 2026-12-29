@@ -7,7 +7,7 @@ export function Logo({ name, tagline, logoUrl }: { name: string; tagline?: strin
         // eslint-disable-next-line @next/next/no-img-element
         <img src={logoUrl} alt="" className="h-9 w-auto" />
       ) : (
-        <span className="brand-gradient grid h-9 w-8 place-items-center rounded-[9px_2px_9px_2px] text-xl font-extrabold text-white" aria-hidden>
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#ffdd00] text-xl font-extrabold text-[#111111]" aria-hidden>
           {name.charAt(0)}
         </span>
       )}

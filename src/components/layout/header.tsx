@@ -67,7 +67,7 @@ export async function Header({ hideAnnouncement = false }: { hideAnnouncement?: 
                 </Link>
               </div>
             </details>
-            <Link href="/discover" className="rounded-lg px-3 py-2 text-sm font-bold text-amber-700 hover:bg-amber-50 hover:text-amber-800">
+            <Link href="/discover" className="rounded-lg px-3 py-2 text-sm font-bold text-ink hover:bg-zinc-100">
               {locale === "bn" ? "ডিসকভার" : "Discover"}
             </Link>
             <Link href="/products" className="rounded-lg px-3 py-2 text-sm font-semibold hover:text-brand-600">

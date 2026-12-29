@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Compass, Heart, Package, Search, Sparkles, Users } from "lucide-react";
+import { Heart, Package, Search, Sparkles, Users } from "lucide-react";
 import { CREATOR_CATEGORIES, getDiscoverCreators } from "@/lib/data/creators";
 import { listProducts } from "@/lib/data/catalog";
 import { getSettings } from "@/lib/data/settings";
@@ -50,21 +50,18 @@ export default async function DiscoverPage({
 
   return (
     <div className="min-h-dvh bg-surface pb-16">
-      {/* SupportKori-style Discover Hero */}
-      <section className="border-b border-line bg-gradient-to-b from-amber-50/80 via-white to-white py-10 sm:py-14">
+      {/* SupportKori-style Discover Hero (clean white + crisp black + yellow search pill) */}
+      <section className="border-b border-line bg-white py-10 sm:py-14">
         <div className="container-page text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-100/70 px-3.5 py-1 text-xs font-bold text-amber-900">
-            <Compass className="size-3.5" aria-hidden /> Discover Creators &amp; Digital Storefronts
-          </span>
-          <h1 className="mx-auto mt-4 max-w-3xl text-3xl font-extrabold tracking-tight text-ink sm:text-5xl">
-            Explore the best creators, digital products &amp; tools
+          <h1 className="mx-auto max-w-2xl text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
+            Discover
           </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm text-muted sm:text-base">
-            Support your favorite developers, designers, and educators — or launch your own creator page to sell digital products and earn commissions.
+          <p className="mx-auto mt-2.5 max-w-xl text-sm text-muted sm:text-base">
+            Tools, digital products, and creators you&apos;ll love
           </p>
 
-          {/* Search bar */}
-          <form action="/discover" method="get" className="mx-auto mt-7 flex max-w-2xl items-center gap-2 rounded-full border border-line bg-white p-1.5 shadow-[var(--shadow-card)]">
+          {/* SupportKori-style pill search bar */}
+          <form action="/discover" method="get" className="mx-auto mt-7 flex max-w-2xl items-center gap-2 rounded-full border-2 border-ink bg-white p-1.5 shadow-xs">
             {tab !== "all" ? <input type="hidden" name="tab" value={tab} /> : null}
             {category !== "all" ? <input type="hidden" name="category" value={category} /> : null}
             <Search className="ml-3 size-5 shrink-0 text-muted" aria-hidden />
@@ -72,20 +69,21 @@ export default async function DiscoverPage({
               type="search"
               name="q"
               defaultValue={query}
-              placeholder="Search creators, templates, scripts, e-books..."
+              placeholder="Search for anything..."
               className="h-10 flex-1 bg-transparent px-2 text-sm text-ink placeholder:text-muted focus:outline-none"
             />
             <button
               type="submit"
-              className="h-10 rounded-full bg-amber-400 px-6 text-sm font-bold text-ink transition hover:bg-amber-500"
+              aria-label="Search"
+              className="grid size-10 shrink-0 place-items-center rounded-full bg-[#ffdd00] text-ink transition hover:bg-[#f5d000]"
             >
-              Search
+              <Search className="size-4" aria-hidden />
             </button>
           </form>
 
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/account/creator" className={cn(buttonVariants(), "rounded-full bg-ink px-5 text-white hover:bg-ink/90")}>
-              <Sparkles className="size-4 text-amber-400" aria-hidden /> Start my creator page
+            <Link href="/account/creator" className={cn(buttonVariants(), "rounded-full px-5")}>
+              <Sparkles className="size-4" aria-hidden /> Start selling
             </Link>
             <Link href="/products" className={cn(buttonVariants({ variant: "outline" }), "rounded-full")}>
               Browse all products
