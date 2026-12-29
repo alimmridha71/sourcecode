@@ -50,52 +50,61 @@ export default async function DiscoverPage({
 
   return (
     <div className="min-h-dvh bg-surface pb-16">
-      {/* SupportKori-style Discover Hero (clean white + crisp black + yellow search pill) */}
-      <section className="border-b border-line bg-white py-10 sm:py-14">
+      {/* SupportKori-style Discover Hero (clean white + centered serif heading + wrapped pills) */}
+      <section className="bg-white pb-6 pt-10 sm:pt-14">
         <div className="container-page text-center">
-          <h1 className="mx-auto max-w-2xl text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
+          <h1 className="mx-auto font-serif text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
             Discover
           </h1>
-          <p className="mx-auto mt-2.5 max-w-xl text-sm text-muted sm:text-base">
-            Tools, digital products, and creators you&apos;ll love
+          <p className="mx-auto mt-2 text-sm text-muted sm:text-base">
+            Tools and assets you&apos;ll love
           </p>
 
-          {/* SupportKori-style pill search bar */}
-          <form action="/discover" method="get" className="mx-auto mt-7 flex max-w-2xl items-center gap-2 rounded-full border-2 border-ink bg-white p-1.5 shadow-xs">
-            {tab !== "all" ? <input type="hidden" name="tab" value={tab} /> : null}
-            {category !== "all" ? <input type="hidden" name="category" value={category} /> : null}
-            <Search className="ml-3 size-5 shrink-0 text-muted" aria-hidden />
-            <input
-              type="search"
-              name="q"
-              defaultValue={query}
-              placeholder="Search for anything..."
-              className="h-10 flex-1 bg-transparent px-2 text-sm text-ink placeholder:text-muted focus:outline-none"
-            />
-            <button
-              type="submit"
-              aria-label="Search"
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-[#ffdd00] text-ink transition hover:bg-[#f5d000]"
+          {/* Centered wrapped Category Pills (exact SupportKori style) */}
+          <div className="mx-auto mt-7 flex max-w-4xl flex-wrap items-center justify-center gap-2.5">
+            <Link
+              href={buildUrl({ category: undefined })}
+              className={cn(
+                "rounded-full border px-4 py-2 text-sm font-medium transition",
+                category === "all"
+                  ? "border-ink bg-zinc-100 text-ink"
+                  : "border-line bg-white text-ink-soft hover:border-ink/40",
+              )}
             >
-              <Search className="size-4" aria-hidden />
-            </button>
-          </form>
-
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-            <Link href="/account/creator" className={cn(buttonVariants(), "rounded-full px-5")}>
-              <Sparkles className="size-4" aria-hidden /> Start selling
+              All
             </Link>
-            <Link href="/products" className={cn(buttonVariants({ variant: "outline" }), "rounded-full")}>
-              Browse all products
+            {CREATOR_CATEGORIES.map((c) => (
+              <Link
+                key={c}
+                href={buildUrl({ category: c })}
+                className={cn(
+                  "rounded-full border px-4 py-2 text-sm font-medium transition",
+                  category === c
+                    ? "border-ink bg-zinc-100 text-ink"
+                    : "border-line bg-white text-ink-soft hover:border-ink/40",
+                )}
+              >
+                {c}
+              </Link>
+            ))}
+          </div>
+
+          {/* SupportKori-style highlight pill */}
+          <div className="mt-5 flex justify-center">
+            <Link
+              href="/account/creator"
+              className="inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white px-5 py-2 text-sm font-semibold text-violet-700 shadow-xs transition hover:border-violet-400 hover:bg-violet-50/50"
+            >
+              <Sparkles className="size-4" aria-hidden />
+              Sell digital products — earn commission
             </Link>
           </div>
         </div>
       </section>
 
-      {/* Filters & Category Pills */}
-      <section className="container-page mt-8 space-y-4">
+      {/* Tabs & Sort */}
+      <section className="container-page mt-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Tabs */}
           <div className="inline-flex rounded-full border border-line bg-white p-1 shadow-xs">
             {[
               { id: "all", label: "All" },
@@ -115,7 +124,6 @@ export default async function DiscoverPage({
             ))}
           </div>
 
-          {/* Sort */}
           <div className="flex items-center gap-2 text-sm">
             <span className="text-muted">Sort:</span>
             {(["featured", "popular", "newest"] as const).map((s) => (
@@ -123,43 +131,14 @@ export default async function DiscoverPage({
                 key={s}
                 href={buildUrl({ sort: s === "featured" ? undefined : s })}
                 className={cn(
-                  "rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition",
-                  sort === s ? "bg-amber-100 text-amber-950" : "bg-white text-muted hover:text-ink border border-line",
+                  "rounded-full px-3 py-1.5 text-xs font-semibold capitalize transition",
+                  sort === s ? "bg-[#ffdd00] text-ink" : "border border-line bg-white text-muted hover:text-ink",
                 )}
               >
                 {s}
               </Link>
             ))}
           </div>
-        </div>
-
-        {/* Category Pills */}
-        <div className="flex gap-2 overflow-x-auto pb-2">
-          <Link
-            href={buildUrl({ category: undefined })}
-            className={cn(
-              "shrink-0 rounded-full border px-4 py-1.5 text-xs font-semibold transition",
-              category === "all"
-                ? "border-amber-400 bg-amber-400 text-ink"
-                : "border-line bg-white text-ink-soft hover:border-ink/30",
-            )}
-          >
-            All Categories
-          </Link>
-          {CREATOR_CATEGORIES.map((c) => (
-            <Link
-              key={c}
-              href={buildUrl({ category: c })}
-              className={cn(
-                "shrink-0 rounded-full border px-4 py-1.5 text-xs font-semibold transition",
-                category === c
-                  ? "border-amber-400 bg-amber-400 text-ink"
-                  : "border-line bg-white text-ink-soft hover:border-ink/30",
-              )}
-            >
-              {c}
-            </Link>
-          ))}
         </div>
       </section>
 

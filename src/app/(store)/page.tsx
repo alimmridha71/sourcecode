@@ -20,7 +20,7 @@ export default async function HomePage() {
     getDisplayCurrency(),
     getLocale(),
     getDictionary(),
-    getDiscoverCreators({ sort: "featured", limit: 4 }),
+    getDiscoverCreators({ sort: "featured", limit: 8 }),
   ]);
   const ctx = { currency, usdRate: settings.currency.usd_rate, locale, subscribeLabel: t.subscribe };
   const orgLd = {
@@ -34,12 +34,65 @@ export default async function HomePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd).replace(/</g, "\\u003c") }} />
-      {sections.filter((s) => s.key !== "announcement").length === 0 ? (
-        <div className="container-page py-20">
+
+      {/* SupportKori-style Discover Section at the top of the Homepage */}
+      <section className="bg-white pb-8 pt-10 sm:pt-14">
+        <div className="container-page text-center">
+          <h1 className="mx-auto font-serif text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
+            Discover
+          </h1>
+          <p className="mx-auto mt-2 text-sm text-muted sm:text-base">
+            Tools and assets you&apos;ll love
+          </p>
+
+          <div className="mx-auto mt-7 flex max-w-4xl flex-wrap items-center justify-center gap-2.5">
+            <Link
+              href="/discover"
+              className="rounded-full border border-ink bg-zinc-100 px-4 py-2 text-sm font-medium text-ink"
+            >
+              All
+            </Link>
+            {[
+              "Developers",
+              "Designers",
+              "SaaS & Scripts",
+              "WordPress & Themes",
+              "Mobile Apps",
+              "AI & Automation",
+              "Digital Art & UI",
+              "Writers & E-books",
+              "Educators",
+            ].map((cat) => (
+              <Link
+                key={cat}
+                href={`/discover?category=${encodeURIComponent(cat)}`}
+                className="rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-ink-soft transition hover:border-ink/40"
+              >
+                {cat}
+              </Link>
+            ))}
+          </div>
+
+          <div className="mt-5 flex justify-center">
+            <Link
+              href="/account/creator"
+              className="inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white px-5 py-2 text-sm font-semibold text-violet-700 shadow-xs transition hover:border-violet-400 hover:bg-violet-50/50"
+            >
+              <Sparkles className="size-4" aria-hidden />
+              Sell digital products — earn commission
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {sections.filter((s) => s.key !== "announcement" && s.key !== "hero").length === 0 ? (
+        <div className="container-page py-12">
           <EmptyState title="The store has no homepage content yet" description="Connect Supabase and run the seed, or add sections in Admin → Content." />
         </div>
       ) : (
-        sections.filter((s) => s.key !== "announcement").map((s) => <HomeSection key={s.id} s={s} ctx={ctx} />)
+        sections
+          .filter((s) => s.key !== "announcement" && s.key !== "hero")
+          .map((s) => <HomeSection key={s.id} s={s} ctx={ctx} />)
       )}
 
       {/* SupportKori-style Featured Creators & Discover CTA */}
