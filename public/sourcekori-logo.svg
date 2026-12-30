@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 105" fill="none">
+  <!-- Pixel dots on left of S -->
+  <rect x="8" y="34" width="6" height="6" rx="1" fill="#38BDF8" />
+  <rect x="16" y="28" width="5" height="5" rx="1" fill="#0EA5E9" />
+  <rect x="14" y="42" width="5" height="5" rx="1" fill="#7DD3FC" />
+  <!-- S in Crisp Black -->
+  <path d="M24 31C24 23.8 29.8 19 38.5 19H54V28H39.5C36 28 34 29.5 34 32C34 34.4 36 35.8 39.5 35.8H46.5C54.5 35.8 59 40.2 59 47.5C59 55.2 53.2 60 44 60H25V51H43C46.8 51 49 49.5 49 46.8C49 44.3 46.8 42.8 43 42.8H35.5C28 42.8 24 38.5 24 31Z" fill="#111111" />
+  <!-- K in Light Blue -->
+  <path d="M63 19H74V36.5L90 19H103.5L85.5 38.5L104.5 60H90.5L74 41.5V60H63V19Z" fill="#38BDF8" />
+  <!-- Light Blue Orbit Swoosh -->
+  <path d="M18 56C35 69 78 65 106 38C112 32 114 25 108 21" stroke="#0EA5E9" stroke-width="3.5" stroke-linecap="round" />
+  <!-- Wordmark: Source (Black) + Kori (Light Blue) -->
+  <text x="122" y="52" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="36" font-weight="800" letter-spacing="-0.03em">
+    <tspan fill="#111111">Source</tspan><tspan fill="#0EA5E9">Kori</tspan>
+  </text>
+  <!-- Tagline: — Buy • Download • Grow — -->
+  <line x1="124" y1="74" x2="146" y2="74" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" />
+  <text x="154" y="79" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" letter-spacing="0.06em" fill="#334155">
+    Buy <tspan fill="#0EA5E9">•</tspan> Download <tspan fill="#0EA5E9">•</tspan> Grow
+  </text>
+  <line x1="322" y1="74" x2="344" y2="74" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" />
+</svg>
