@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Hind_Siliguri, PT_Serif } from "next/font/google";
+import { Inter, Noto_Sans_Bengali, PT_Serif } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 import { getSettings } from "@/lib/data/settings";
@@ -7,7 +7,7 @@ import { getLocale } from "@/lib/i18n";
 import { allowIndexing, appUrl } from "@/lib/env";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const bangla = Hind_Siliguri({ subsets: ["bengali"], weight: ["400", "500", "600", "700"], variable: "--font-hind", display: "swap" });
+const bangla = Noto_Sans_Bengali({ subsets: ["bengali"], weight: ["400", "500", "600", "700"], variable: "--font-noto-bengali", display: "swap" });
 const ptSerif = PT_Serif({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-pt-serif", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {

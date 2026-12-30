@@ -18,9 +18,9 @@
   --color-warning: #a16207;
   --color-danger: #c0262d;
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--font-inter), var(--font-noto-bengali), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: var(--font-pt-serif), Georgia, Cambria, "Times New Roman", Times, serif;
-  --font-bangla: var(--font-hind), var(--font-inter), sans-serif;
+  --font-bangla: var(--font-noto-bengali), var(--font-inter), sans-serif;
 
   --radius-card: 12px;
   --shadow-card: 0 1px 2px rgb(17 17 17 / 0.04), 0 4px 12px rgb(17 17 17 / 0.05);
