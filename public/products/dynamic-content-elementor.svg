@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="#0C1427"/>
+  <circle cx="650" cy="110" r="220" fill="#38BDF8" opacity="0.16"/>
+  <circle cx="150" cy="390" r="190" fill="#0EA5E9" opacity="0.12"/>
+  <rect x="64" y="72" width="215" height="36" rx="18" fill="#0EA5E9" fill-opacity="0.2" stroke="#38BDF8" stroke-opacity="0.45"/>
+  <text x="171" y="95" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="700" fill="#7DD3FC">ELEMENTOR ADDON • PRO</text>
+  <text x="64" y="176" font-family="Inter, system-ui, sans-serif" font-size="44" font-weight="900" fill="#FFFFFF">Dynamic Content</text>
+  <text x="64" y="224" font-family="Inter, system-ui, sans-serif" font-size="34" font-weight="800" fill="#38BDF8">for Elementor</text>
+  <rect x="64" y="275" width="155" height="42" rx="10" fill="#172542" stroke="#1E3A5F"/>
+  <text x="141" y="301" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#F0F9FF">140+ Widgets</text>
+  <rect x="233" y="275" width="155" height="42" rx="10" fill="#172542" stroke="#1E3A5F"/>
+  <text x="310" y="301" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#F0F9FF">ACF &amp; CPT Views</text>
+  <rect x="64" y="330" width="155" height="42" rx="10" fill="#172542" stroke="#1E3A5F"/>
+  <text x="141" y="356" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#F0F9FF">PDF &amp; Dynamic</text>
+  <rect x="520" y="95" width="215" height="260" rx="22" fill="#172542" stroke="#38BDF8" stroke-width="2" stroke-opacity="0.5"/>
+  <circle cx="627" cy="185" r="46" fill="#0EA5E9"/>
+  <path d="M609 185H645M627 167V203" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+  <text x="627" y="268" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">Dynamic.ooo</text>
+  <text x="627" y="296" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" fill="#94A3B8">Clean GPL ZIP</text>
+</svg>

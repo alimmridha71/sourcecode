@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="#18181B"/>
+  <circle cx="660" cy="120" r="230" fill="#EC4899" opacity="0.16"/>
+  <circle cx="150" cy="390" r="190" fill="#F43F5E" opacity="0.12"/>
+  <rect x="64" y="72" width="200" height="36" rx="18" fill="#EC4899" fill-opacity="0.2" stroke="#F472B6" stroke-opacity="0.45"/>
+  <text x="164" y="95" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="700" fill="#F9A8D4">WORDPRESS • PAGE BUILDER</text>
+  <text x="64" y="185" font-family="Inter, system-ui, sans-serif" font-size="52" font-weight="900" fill="#FFFFFF">Elementor Pro</text>
+  <text x="64" y="232" font-family="Inter, system-ui, sans-serif" font-size="22" font-weight="500" fill="#D4D4D8">Visual Website Builder &amp; Theme Kit</text>
+  <rect x="64" y="275" width="150" height="42" rx="10" fill="#27272A" stroke="#3F3F46"/>
+  <text x="139" y="301" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#FAFAFA">Theme Builder</text>
+  <rect x="228" y="275" width="150" height="42" rx="10" fill="#27272A" stroke="#3F3F46"/>
+  <text x="303" y="301" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#FAFAFA">WooCommerce</text>
+  <rect x="64" y="330" width="150" height="42" rx="10" fill="#27272A" stroke="#3F3F46"/>
+  <text x="139" y="356" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#FAFAFA">Popup &amp; Forms</text>
+  <rect x="520" y="95" width="215" height="260" rx="22" fill="#27272A" stroke="#EC4899" stroke-width="2" stroke-opacity="0.5"/>
+  <circle cx="627" cy="185" r="46" fill="#DB2777"/>
+  <rect x="605" y="165" width="12" height="40" rx="3" fill="#FFFFFF"/>
+  <rect x="625" y="165" width="26" height="10" rx="3" fill="#FFFFFF"/>
+  <rect x="625" y="180" width="26" height="10" rx="3" fill="#FFFFFF"/>
+  <rect x="625" y="195" width="26" height="10" rx="3" fill="#FFFFFF"/>
+  <text x="627" y="268" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">Pro Builder</text>
+  <text x="627" y="296" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" fill="#A1A1AA">Clean GPL ZIP</text>
+</svg>
