@@ -20,39 +20,38 @@ export function ProductCard({ p, currency, usdRate, labels }: { p: ProductCardDa
   const off = discountPercent(Number(p.regular_price), p.sale_price == null ? null : Number(p.sale_price));
   const l = labels ?? { addToCart: "Add to cart", details: "View details", preview: "Live preview" };
   return (
-    <article className="group flex h-full flex-col rounded-[var(--radius-card)] border border-line bg-white p-2 shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)]">
-      <div className="relative">
-        <Link href={`/products/${p.slug}`} className="relative block overflow-hidden rounded-md bg-brand-50" aria-label={p.title}>
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)]">
+      <div className="relative p-2 pb-0">
+        <Link href={`/products/${p.slug}`} className="relative block overflow-hidden rounded-xl border border-line/60 bg-zinc-100" aria-label={p.title}>
           {p.thumbnail_url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.thumbnail_url} alt="" loading="lazy" decoding="async" className="aspect-[1.05] w-full object-cover object-top transition duration-300 group-hover:scale-[1.02]" />
+            <img
+              src={p.thumbnail_url}
+              alt={p.title}
+              loading="lazy"
+              decoding="async"
+              className="aspect-video w-full object-cover object-center transition duration-300 group-hover:scale-[1.02]"
+            />
           ) : (
-            <div className="aspect-[1.05] w-full" />
+            <div className="aspect-video w-full bg-zinc-100" />
           )}
-          <span className="absolute inset-0 grid place-items-center bg-gradient-to-b from-ink/10 to-ink/70 opacity-0 transition group-hover:opacity-100">
-            <span className="gradient-border rounded-lg px-4 py-2 text-sm font-medium text-ink">{l.details}</span>
+          <span className="absolute inset-0 grid place-items-center bg-ink/40 opacity-0 backdrop-blur-[1px] transition group-hover:opacity-100">
+            <span className="rounded-full bg-[#ffdd00] px-4 py-2 text-xs font-bold text-ink shadow-sm">{l.details}</span>
           </span>
         </Link>
-        <div className="absolute left-2 top-2 flex flex-wrap gap-1">
-          {p.is_demo ? <span className="rounded bg-ink/80 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Demo</span> : null}
-          {p.is_featured ? <span className="rounded bg-white/95 px-1.5 py-0.5 text-[10px] font-bold uppercase text-brand-700">Featured</span> : null}
-          {p.membership_eligible ? <span className="rounded bg-white/95 px-1.5 py-0.5 text-[10px] font-bold uppercase text-accent-500">Members</span> : null}
-        </div>
-        <div className="brand-gradient pointer-events-none absolute -right-2 bottom-5 py-1 pl-5 pr-3 text-white [clip-path:polygon(0_0,100%_0,100%_100%,0_100%,12px_50%)]">
-          <Price regular={Number(p.regular_price)} sale={p.sale_price == null ? null : Number(p.sale_price)} currency={currency} usdRate={usdRate} />
-          {off > 0 ? <span className="ml-1.5 font-bangla text-xs font-semibold">{discountLabelBn(off)}</span> : null}
-        </div>
       </div>
-      <div className="flex flex-1 flex-col px-2.5 pb-3 pt-4">
+      <div className="flex flex-1 flex-col px-4 pb-4 pt-3">
         <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-muted">
-          {p.categories ? (
-            <Link href={`/categories/${p.categories.slug}`} className="truncate hover:text-brand-700">
-              {p.categories.name}
-            </Link>
-          ) : (
-            <span />
-          )}
-          <span className="inline-flex shrink-0 items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-1.5">
+            {p.categories ? (
+              <Link href={`/categories/${p.categories.slug}`} className="truncate font-medium hover:text-ink">
+                {p.categories.name}
+              </Link>
+            ) : null}
+            {p.is_featured ? <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-ink">Featured</span> : null}
+            {p.is_demo ? <span className="rounded bg-ink px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">Demo</span> : null}
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-2">
             <span className="inline-flex items-center gap-1" title="Views">
               <Eye className="size-3.5" aria-hidden /> {Number(p.view_count).toLocaleString("en-US")}
             </span>
@@ -61,37 +60,43 @@ export function ProductCard({ p, currency, usdRate, labels }: { p: ProductCardDa
             </span>
           </span>
         </div>
-        <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug">
-          <Link href={`/products/${p.slug}`} className="hover:text-brand-700">
+        <h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-ink">
+          <Link href={`/products/${p.slug}`} className="hover:underline">
             {p.title}
           </Link>
         </h3>
         {p.tech_stack.length ? (
           <ul className="mt-2 flex flex-wrap gap-1" aria-label="Technology">
             {p.tech_stack.slice(0, 3).map((t) => (
-              <li key={t} className="rounded bg-surface px-1.5 py-0.5 text-[11px] text-ink-soft ring-1 ring-line">
+              <li key={t} className="rounded-md bg-zinc-50 px-2 py-0.5 text-[11px] font-medium text-ink-soft ring-1 ring-line">
                 {t}
               </li>
             ))}
           </ul>
         ) : null}
-        <div className="mt-2 flex items-center gap-1.5 text-xs text-muted">
-          <Stars rating={Number(p.rating_avg)} size={13} />
-          <span>({p.review_count})</span>
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/70 pt-2.5">
+          <div className="flex items-center gap-1.5">
+            <Price regular={Number(p.regular_price)} sale={p.sale_price == null ? null : Number(p.sale_price)} currency={currency} usdRate={usdRate} className="text-base text-ink" />
+            {off > 0 ? <span className="rounded-full bg-[#ffdd00] px-2 py-0.5 font-bangla text-[11px] font-bold text-ink">{discountLabelBn(off)}</span> : null}
+          </div>
+          <div className="flex items-center gap-1 text-xs text-muted">
+            <Stars rating={Number(p.rating_avg)} size={13} />
+            <span>({p.review_count})</span>
+          </div>
         </div>
-        <div className="mt-auto flex gap-2 pt-4">
+        <div className="mt-auto flex gap-2 pt-3">
           {p.demo_url ? (
-            <a href={p.demo_url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-line text-xs font-semibold hover:bg-brand-50">
+            <a href={p.demo_url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-line text-xs font-semibold text-ink hover:bg-zinc-50">
               <Eye className="size-3.5" aria-hidden /> {l.preview}
             </a>
           ) : (
-            <Link href={`/products/${p.slug}`} className="inline-flex h-9 flex-1 items-center justify-center rounded-lg border border-line text-xs font-semibold hover:bg-brand-50">
+            <Link href={`/products/${p.slug}`} className="inline-flex h-9 flex-1 items-center justify-center rounded-lg border border-line text-xs font-semibold text-ink hover:bg-zinc-50">
               {l.details}
             </Link>
           )}
           <form action={addToCartAction} className="flex-1">
             <input type="hidden" name="productId" value={p.id} />
-            <button className="brand-gradient inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-semibold text-white hover:brightness-95">
+            <button className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#ffdd00] text-xs font-bold text-ink transition hover:bg-[#f5d000]">
               <ShoppingCart className="size-3.5" aria-hidden /> {l.addToCart}
             </button>
           </form>
