@@ -49,7 +49,7 @@ export async function Header({ hideAnnouncement = false }: { hideAnnouncement?: 
               labels={{ products: t.products, membership: t.membership, categories: t.categories, account: user ? t.account : t.login }}
               accountHref={user ? "/account" : "/login"}
             />
-            <Logo name={settings.brand.name} logoUrl={settings.brand.logo_url} />
+            <Logo name={settings.brand.name} tagline="Buy • Download • Grow" logoUrl={settings.brand.logo_url} />
           </div>
 
           {/* SupportKori-style pill search bar */}
