@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Hind_Siliguri } from "next/font/google";
+import { Inter, Hind_Siliguri, PT_Serif } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 import { getSettings } from "@/lib/data/settings";
@@ -8,6 +8,7 @@ import { allowIndexing, appUrl } from "@/lib/env";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const bangla = Hind_Siliguri({ subsets: ["bengali"], weight: ["400", "500", "600", "700"], variable: "--font-hind", display: "swap" });
+const ptSerif = PT_Serif({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-pt-serif", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const s = await getSettings();
@@ -24,12 +25,12 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { themeColor: "#7915DF", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#ffdd00", width: "device-width", initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   return (
-    <html lang={locale} className={`${inter.variable} ${bangla.variable}`}>
+    <html lang={locale} className={`${inter.variable} ${bangla.variable} ${ptSerif.variable}`}>
       <body className="min-h-dvh">
         {children}
         <Toaster position="top-center" richColors />

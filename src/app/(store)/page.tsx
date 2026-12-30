@@ -38,7 +38,7 @@ export default async function HomePage() {
       {/* SupportKori-style Discover Section at the top of the Homepage */}
       <section className="bg-white pb-8 pt-10 sm:pt-14">
         <div className="container-page text-center">
-          <h1 className="mx-auto font-serif text-4xl font-semibold tracking-tight text-ink sm:text-5xl">
+          <h1 className="mx-auto font-serif text-4xl font-bold tracking-tight text-ink sm:text-5xl">
             Discover
           </h1>
           <p className="mx-auto mt-2 text-sm text-muted sm:text-base">
