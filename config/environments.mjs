@@ -10,7 +10,7 @@ export const ENVIRONMENTS = {
     cronWorker: "sourcehub-cron", // workers/cron/wrangler.jsonc
     wranglerEnv: null, // top-level config in wrangler.jsonc
     supabaseRef: "hummczdommcrusxbleog",
-    appUrls: ["https://sourcehub.flixbangla.workers.dev"],
+    appUrls: ["https://sourcehub.flixbangla.workers.dev", "https://sourcekori.com", "https://www.sourcekori.com"],
     envFile: ".env.local",
   },
   staging: {
