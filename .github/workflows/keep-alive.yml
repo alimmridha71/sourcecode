@@ -1,0 +1,22 @@
+# Pings the live storefront every 6 hours so Supabase stays active on the Free plan
+# without needing a Cloudflare Cron Trigger slot or any external uptime service.
+name: Keep Supabase Alive
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping live storefront
+        run: |
+          code=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 30 --retry 2 --retry-delay 5 "https://sourcehub.flixbangla.workers.dev/products")
+          echo "GET /products -> HTTP $code"
+          test "$code" = "200"
