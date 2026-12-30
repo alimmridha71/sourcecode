@@ -8,6 +8,7 @@ export async function proxy(request: NextRequest) {
     nonce,
     dev: process.env.NODE_ENV !== "production",
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    tracking: true,
     // Optional violation reporting to Workers logs.
     reportUri: process.env.CSP_REPORTS === "1" ? "/api/csp-report" : undefined,
   });

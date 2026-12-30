@@ -45,6 +45,10 @@ const titles: Record<keyof SiteSettings, { title: string; help?: string }> = {
     title: "Creator Marketplace & Commissions",
     help: "platform_fee_percent = % taken by platform on creator sales & support tips (e.g. 10 means creator keeps 90%). min_payout_bdt = minimum withdrawal in BDT.",
   },
+  tracking: {
+    title: "Facebook Pixel, Google Tag Manager & Google Analytics",
+    help: "Enable tracking and enter your IDs: facebook_pixel_id (digits e.g. 123456789012345), gtm_id (e.g. GTM-XXXXXXX), ga_measurement_id (e.g. G-XXXXXXXXXX).",
+  },
 };
 
 export default async function AdminSettings() {

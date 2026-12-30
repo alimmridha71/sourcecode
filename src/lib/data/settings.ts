@@ -22,6 +22,7 @@ export type SiteSettings = {
   recovery: { enabled: boolean; capture_notice: string; whatsapp_template: string; webhook_url: string; webhook_delay_minutes: number };
   manual_payment: { enabled: boolean; bkash_number: string; nagad_number: string; account_type: string; verify_hours: number; instructions: string };
   creator: { enabled: boolean; platform_fee_percent: number; min_payout_bdt: number; auto_approve_products: boolean; allow_support_tips: boolean };
+  tracking: { enabled: boolean; facebook_pixel_id: string; gtm_id: string; ga_measurement_id: string };
 };
 
 export const DEFAULT_SETTINGS: SiteSettings = {
@@ -88,6 +89,12 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     min_payout_bdt: 500,
     auto_approve_products: false,
     allow_support_tips: true,
+  },
+  tracking: {
+    enabled: false,
+    facebook_pixel_id: "",
+    gtm_id: "",
+    ga_measurement_id: "",
   },
 };
 

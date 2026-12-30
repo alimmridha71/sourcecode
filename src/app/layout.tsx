@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Sans_Bengali, PT_Serif } from "next/font/google";
 import { Toaster } from "sonner";
+import { TrackingScripts } from "@/components/analytics/tracking-scripts";
 import "./globals.css";
 import { getSettings } from "@/lib/data/settings";
 import { getLocale } from "@/lib/i18n";
@@ -32,6 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale} className={`${inter.variable} ${bangla.variable} ${ptSerif.variable}`}>
       <body className="min-h-dvh">
+        <TrackingScripts />
         {children}
         <Toaster position="top-center" richColors />
       </body>

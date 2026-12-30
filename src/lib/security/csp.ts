@@ -22,11 +22,19 @@
  * Styles keep 'unsafe-inline': React style={{…}} attributes cannot carry a nonce.
  */
 
-export type CspOptions = { nonce: string; dev?: boolean; supabaseUrl?: string | null; reportUri?: string };
+export type CspOptions = { nonce: string; dev?: boolean; supabaseUrl?: string | null; reportUri?: string; tracking?: boolean };
 
 const PAYMENT_HOSTS = ["https://checkout.stripe.com", "https://*.sslcommerz.com", "https://*.bka.sh", "https://*.pay.bka.sh"];
 const AUTH_HOSTS = ["https://accounts.google.com"];
-const FRAME_HOSTS = ["https://www.youtube-nocookie.com", "https://www.youtube.com"];
+const FRAME_HOSTS = ["https://www.youtube-nocookie.com", "https://www.youtube.com", "https://www.googletagmanager.com"];
+const TRACKING_CONNECT_HOSTS = [
+  "https://www.googletagmanager.com",
+  "https://www.google-analytics.com",
+  "https://analytics.google.com",
+  "https://region1.google-analytics.com",
+  "https://connect.facebook.net",
+  "https://www.facebook.com",
+];
 
 function origin(url: string | null | undefined) {
   try {
@@ -50,7 +58,7 @@ export function buildCsp(opts: CspOptions) {
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:", "https:"],
     "font-src": ["'self'", "data:"],
-    "connect-src": ["'self'", ...(opts.dev ? ["ws:", "wss:"] : [])],
+    "connect-src": ["'self'", ...(opts.tracking ? TRACKING_CONNECT_HOSTS : []), ...(opts.dev ? ["ws:", "wss:"] : [])],
     "frame-src": FRAME_HOSTS,
     "media-src": ["'self'", "https:"],
     "worker-src": ["'self'", "blob:"],
