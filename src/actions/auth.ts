@@ -8,6 +8,7 @@ import { appUrl, isSupabaseConfigured } from "@/lib/env";
 const NOT_CONFIGURED = { error: "Accounts are not available yet: the store database (Supabase) is not configured." } as const;
 import { mergeGuestCart } from "@/lib/commerce/cart";
 import { rateLimit } from "@/lib/security/rate-limit";
+import { isBlockedSignupEmail } from "@/lib/security/disposable-email";
 import { clientIp } from "@/lib/security/request";
 import { audit } from "@/lib/security/audit";
 import { assertUser } from "@/lib/auth/session";
@@ -41,6 +42,12 @@ export async function registerAction(_: ActionState, fd: FormData): Promise<Acti
   if (!isSupabaseConfigured()) return NOT_CONFIGURED;
   const parsed = registerSchema.safeParse({ full_name: fd.get("full_name"), email: fd.get("email"), password: fd.get("password") });
   if (!parsed.success) return { error: "Please check the form.", fieldErrors: zodFieldErrors(parsed.error) };
+  if (await isBlockedSignupEmail(parsed.data.email)) {
+    return {
+      error: "Temporary or disposable email addresses are not allowed. Please use a real email (e.g. Gmail or Outlook).",
+      fieldErrors: { email: ["Temporary or disposable emails are not allowed."] },
+    };
+  }
   if (!(await rateLimit("register", await clientIp()))) return { error: "Too many sign-ups from this network. Try again later." };
 
   const supabase = await createClient();

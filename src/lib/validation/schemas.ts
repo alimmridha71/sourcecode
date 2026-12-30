@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isDisposableEmailSync } from "@/lib/security/disposable-email";
 
 const trimmed = (max: number) => z.string().trim().max(max);
 const optionalText = (max: number) =>
@@ -33,7 +34,7 @@ export const phoneSchema = z
 export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1, "Password is required").max(72) });
 export const registerSchema = z.object({
   full_name: trimmed(120).min(2, "Enter your name"),
-  email: emailSchema,
+  email: emailSchema.refine((e) => !isDisposableEmailSync(e), "Temporary or disposable emails are not allowed. Use a real email address."),
   password: passwordSchema,
 });
 export const forgotSchema = z.object({ email: emailSchema });
