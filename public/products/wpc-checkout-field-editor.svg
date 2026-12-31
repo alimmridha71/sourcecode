@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="#18181B"/>
+  <circle cx="650" cy="110" r="220" fill="#8B5CF6" opacity="0.16"/>
+  <circle cx="150" cy="390" r="190" fill="#A78BFA" opacity="0.1"/>
+  <rect x="64" y="72" width="235" height="36" rx="18" fill="#8B5CF6" fill-opacity="0.2" stroke="#A78BFA" stroke-opacity="0.45"/>
+  <text x="181" y="95" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="700" fill="#DDD6FE">WPCLEVER • WOOCOMMERCE</text>
+  <text x="64" y="176" font-family="Inter, system-ui, sans-serif" font-size="42" font-weight="900" fill="#FFFFFF">WPC Checkout</text>
+  <text x="64" y="224" font-family="Inter, system-ui, sans-serif" font-size="28" font-weight="700" fill="#A78BFA">Field Editor Premium</text>
+  <rect x="64" y="275" width="160" height="42" rx="10" fill="#27272A" stroke="#3F3F46"/>
+  <text x="144" y="301" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#FAFAFA">Custom Fields</text>
+  <rect x="238" y="275" width="160" height="42" rx="10" fill="#27272A" stroke="#3F3F46"/>
+  <text x="318" y="301" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#FAFAFA">Drag &amp; Drop</text>
+  <rect x="64" y="330" width="160" height="42" rx="10" fill="#27272A" stroke="#3F3F46"/>
+  <text x="144" y="356" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#FAFAFA">Clean GPL ZIP</text>
+  <rect x="520" y="95" width="215" height="260" rx="22" fill="#27272A" stroke="#8B5CF6" stroke-width="2" stroke-opacity="0.5"/>
+  <rect x="556" y="140" width="143" height="24" rx="6" fill="#8B5CF6"/>
+  <rect x="556" y="176" width="143" height="22" rx="6" fill="#3F3F46"/>
+  <rect x="556" y="208" width="143" height="22" rx="6" fill="#3F3F46"/>
+  <text x="627" y="274" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">Checkout Pro</text>
+  <text x="627" y="300" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" fill="#A1A1AA">WooCommerce Plugin</text>
+</svg>

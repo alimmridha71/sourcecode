@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <rect width="800" height="450" fill="#0F172A"/>
+  <circle cx="650" cy="110" r="220" fill="#0EA5E9" opacity="0.16"/>
+  <circle cx="150" cy="390" r="190" fill="#38BDF8" opacity="0.1"/>
+  <rect x="64" y="72" width="245" height="36" rx="18" fill="#0EA5E9" fill-opacity="0.18" stroke="#38BDF8" stroke-opacity="0.45"/>
+  <text x="186" y="95" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="700" fill="#7DD3FC">MULTI-VENDOR • ON-DEMAND</text>
+  <text x="64" y="178" font-family="Inter, system-ui, sans-serif" font-size="44" font-weight="900" fill="#FFFFFF">Laundry &amp; Washing</text>
+  <text x="64" y="226" font-family="Inter, system-ui, sans-serif" font-size="24" font-weight="600" fill="#38BDF8">Multi-Vendor Source Code</text>
+  <rect x="64" y="275" width="160" height="42" rx="10" fill="#1E293B" stroke="#334155"/>
+  <text x="144" y="301" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#F8FAFC">Vendor Portal</text>
+  <rect x="238" y="275" width="160" height="42" rx="10" fill="#1E293B" stroke="#334155"/>
+  <text x="318" y="301" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#F8FAFC">Pickup &amp; Delivery</text>
+  <rect x="64" y="330" width="160" height="42" rx="10" fill="#1E293B" stroke="#334155"/>
+  <text x="144" y="356" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#F8FAFC">Admin Panel</text>
+  <rect x="520" y="95" width="215" height="260" rx="22" fill="#1E293B" stroke="#38BDF8" stroke-width="2" stroke-opacity="0.5"/>
+  <circle cx="627" cy="185" r="46" fill="#0EA5E9"/>
+  <circle cx="627" cy="185" r="22" stroke="#FFFFFF" stroke-width="5"/>
+  <text x="627" y="268" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="800" fill="#FFFFFF">Multi-Vendor</text>
+  <text x="627" y="296" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" fill="#94A3B8">Full Source ZIP</text>
+</svg>
