@@ -117,7 +117,7 @@ async function Products({ s, ctx }: { s: Section; ctx: Ctx }) {
   return (
     <section className="container-page py-10">
       <SectionHead title={s.title} subtitle={s.subtitle} href={href} />
-      <ProductGrid products={products} currency={ctx.currency} usdRate={ctx.usdRate} />
+      <ProductGrid products={products} currency={ctx.currency} usdRate={ctx.usdRate} locale={ctx.locale} />
     </section>
   );
 }

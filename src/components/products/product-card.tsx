@@ -5,7 +5,15 @@ import { Stars } from "@/components/ui/misc";
 import { convertFromBdt, discountLabelBn, discountPercent, formatMoney, type Currency } from "@/lib/utils";
 import type { ProductCardData } from "@/lib/data/catalog";
 
-export function Price({ regular, sale, currency, usdRate, className }: { regular: number; sale: number | null; currency: Currency; usdRate: number; className?: string }) {
+export function Price({ regular, sale, currency, usdRate, locale = "en", className }: { regular: number; sale: number | null; currency: Currency; usdRate: number; locale?: "en" | "bn"; className?: string }) {
+  const effective = sale ?? regular;
+  if (effective <= 0) {
+    return (
+      <span className={`inline-flex flex-wrap items-baseline gap-2 ${className ?? ""}`}>
+        <span className="font-bold text-success">{locale === "bn" ? "ফ্রি" : "Free"}</span>
+      </span>
+    );
+  }
   const r = convertFromBdt(Number(regular), currency, usdRate);
   const s = sale != null ? convertFromBdt(Number(sale), currency, usdRate) : null;
   return (
@@ -16,7 +24,7 @@ export function Price({ regular, sale, currency, usdRate, className }: { regular
   );
 }
 
-export function ProductCard({ p, currency, usdRate, labels }: { p: ProductCardData; currency: Currency; usdRate: number; labels?: { addToCart: string; details: string; preview: string } }) {
+export function ProductCard({ p, currency, usdRate, locale = "en", labels }: { p: ProductCardData; currency: Currency; usdRate: number; locale?: "en" | "bn"; labels?: { addToCart: string; details: string; preview: string } }) {
   const off = discountPercent(Number(p.regular_price), p.sale_price == null ? null : Number(p.sale_price));
   const l = labels ?? { addToCart: "Add to cart", details: "View details", preview: "Live preview" };
   return (
@@ -76,8 +84,12 @@ export function ProductCard({ p, currency, usdRate, labels }: { p: ProductCardDa
         ) : null}
         <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/70 pt-2.5">
           <div className="flex items-center gap-1.5">
-            <Price regular={Number(p.regular_price)} sale={p.sale_price == null ? null : Number(p.sale_price)} currency={currency} usdRate={usdRate} className="text-base text-ink" />
-            {off > 0 ? <span className="rounded-full bg-[#ffdd00] px-2 py-0.5 font-bangla text-[11px] font-bold text-ink">{discountLabelBn(off)}</span> : null}
+            <Price regular={Number(p.regular_price)} sale={p.sale_price == null ? null : Number(p.sale_price)} currency={currency} usdRate={usdRate} locale={locale} className="text-base text-ink" />
+            {off > 0 ? (
+              <span className={locale === "bn" ? "rounded-full bg-[#ffdd00] px-2 py-0.5 font-bangla text-[11px] font-bold text-ink" : "rounded-full bg-[#ffdd00] px-2 py-0.5 text-[11px] font-bold text-ink"}>
+                {locale === "bn" ? discountLabelBn(off) : `${off}% OFF`}
+              </span>
+            ) : null}
           </div>
           <div className="flex items-center gap-1 text-xs text-muted">
             <Stars rating={Number(p.rating_avg)} size={13} />
@@ -106,12 +118,12 @@ export function ProductCard({ p, currency, usdRate, labels }: { p: ProductCardDa
   );
 }
 
-export function ProductGrid({ products, currency, usdRate, cols = 4 }: { products: ProductCardData[]; currency: Currency; usdRate: number; cols?: 3 | 4 }) {
+export function ProductGrid({ products, currency, usdRate, locale = "en", cols = 4 }: { products: ProductCardData[]; currency: Currency; usdRate: number; locale?: "en" | "bn"; cols?: 3 | 4 }) {
   return (
     <ul className={`grid grid-cols-1 gap-5 min-[480px]:grid-cols-2 ${cols === 4 ? "lg:grid-cols-3 xl:grid-cols-4" : "lg:grid-cols-3"}`}>
       {products.map((p) => (
         <li key={p.id}>
-          <ProductCard p={p} currency={currency} usdRate={usdRate} />
+          <ProductCard p={p} currency={currency} usdRate={usdRate} locale={locale} />
         </li>
       ))}
     </ul>

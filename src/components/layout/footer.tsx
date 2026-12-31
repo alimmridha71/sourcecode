@@ -50,20 +50,20 @@ export async function Footer() {
         <div>
           <h2 className="text-sm font-semibold">{t.company}</h2>
           <ul className="mt-4 space-y-2 text-sm text-muted">
-            <li><Link href="/pages/about" className="hover:text-brand-700">About</Link></li>
-            <li><Link href="/pages/contact" className="hover:text-brand-700">Contact</Link></li>
+            <li><Link href="/pages/about" className="hover:text-brand-700">{t.about}</Link></li>
+            <li><Link href="/pages/contact" className="hover:text-brand-700">{t.contact}</Link></li>
             <li><Link href="/membership" className="hover:text-brand-700">{t.membership}</Link></li>
-            <li><Link href="/reviews" className="hover:text-brand-700">Reviews &amp; tutorials</Link></li>
+            <li><Link href="/reviews" className="hover:text-brand-700">{t.reviewsTutorials}</Link></li>
             <li><Link href="/account/support" className="hover:text-brand-700">{t.support}</Link></li>
           </ul>
         </div>
         <div>
           <h2 className="text-sm font-semibold">{t.legal}</h2>
           <ul className="mt-4 space-y-2 text-sm text-muted">
-            <li><Link href="/pages/terms" className="hover:text-brand-700">Terms &amp; Conditions</Link></li>
-            <li><Link href="/pages/privacy" className="hover:text-brand-700">Privacy Policy</Link></li>
-            <li><Link href="/pages/refund-policy" className="hover:text-brand-700">Refund Policy</Link></li>
-            <li><Link href="/pages/download-policy" className="hover:text-brand-700">Download Policy</Link></li>
+            <li><Link href="/pages/terms" className="hover:text-brand-700">{t.terms}</Link></li>
+            <li><Link href="/pages/privacy" className="hover:text-brand-700">{t.privacy}</Link></li>
+            <li><Link href="/pages/refund-policy" className="hover:text-brand-700">{t.refundPolicy}</Link></li>
+            <li><Link href="/pages/download-policy" className="hover:text-brand-700">{t.downloadPolicy}</Link></li>
           </ul>
         </div>
       </div>

@@ -54,8 +54,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   promo_popup: {
     enabled: false,
     eyebrow: "Welcome offer",
-    title: "আপনার প্রথম অর্ডারে ছাড়",
-    subtitle: "Checkout-এ এই কোডটি ব্যবহার করুন",
+    title: "10% off your first order",
+    subtitle: "Use this code at checkout",
     coupon_code: "",
     discount_label: "10% OFF",
     button_label: "Browse products",
@@ -65,8 +65,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   },
   assistant: {
     enabled: true,
-    name: "SourceHub Assistant",
-    greeting: "আসসালামু আলাইকুম! কোন ধরনের ওয়েবসাইট বা সোর্স কোড খুঁজছেন? বাংলা বা English, যেকোনো ভাষায় লিখুন।",
+    name: "SourceKori Assistant",
+    greeting: "Hello! What kind of website source code or digital product are you looking for?",
   },
   recovery: {
     enabled: true,

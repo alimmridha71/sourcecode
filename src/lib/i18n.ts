@@ -30,6 +30,13 @@ const dict = {
     legal: "Legal",
     language: "Language",
     currency: "Currency",
+    about: "About",
+    contact: "Contact",
+    reviewsTutorials: "Reviews & tutorials",
+    terms: "Terms & Conditions",
+    privacy: "Privacy Policy",
+    refundPolicy: "Refund Policy",
+    downloadPolicy: "Download Policy",
   },
   bn: {
     home: "হোম",
@@ -56,6 +63,13 @@ const dict = {
     legal: "আইনি",
     language: "ভাষা",
     currency: "মুদ্রা",
+    about: "আমাদের সম্পর্কে",
+    contact: "যোগাযোগ",
+    reviewsTutorials: "রিভিউ ও টিউটোরিয়াল",
+    terms: "শর্তাবলি",
+    privacy: "গোপনীয়তা নীতি",
+    refundPolicy: "রিফান্ড নীতি",
+    downloadPolicy: "ডাউনলোড নীতি",
   },
 } as const;
 

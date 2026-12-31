@@ -89,10 +89,10 @@ export default async function HomePage() {
       <section className="bg-white pb-8 pt-10 sm:pt-14">
         <div className="container-page text-center">
           <h1 className="mx-auto font-serif text-4xl font-bold tracking-tight text-ink sm:text-5xl">
-            Discover
+            {locale === "bn" ? "ডিসকভার" : "Discover"}
           </h1>
           <p className="mx-auto mt-2 text-sm text-muted sm:text-base">
-            Tools and assets you&apos;ll love
+            {locale === "bn" ? "আপনার পছন্দের টুলস ও ডিজিটাল অ্যাসেট" : "Tools and assets you'll love"}
           </p>
 
           <div className="mx-auto mt-7 flex max-w-4xl flex-wrap items-center justify-center gap-2.5">
@@ -100,7 +100,7 @@ export default async function HomePage() {
               href="/discover"
               className="rounded-full border border-ink bg-zinc-100 px-4 py-2 text-sm font-medium text-ink"
             >
-              All
+              {locale === "bn" ? "সবগুলো" : "All"}
             </Link>
             {[
               "Developers",
@@ -129,7 +129,7 @@ export default async function HomePage() {
               className="inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white px-5 py-2 text-sm font-semibold text-violet-700 shadow-xs transition hover:border-violet-400 hover:bg-violet-50/50"
             >
               <Sparkles className="size-4" aria-hidden />
-              Sell digital products — earn commission
+              {locale === "bn" ? "ডিজিটাল প্রোডাক্ট বিক্রি করুন — কমিশন আয় করুন" : "Sell digital products — earn commission"}
             </Link>
           </div>
         </div>

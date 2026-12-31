@@ -3,7 +3,7 @@ import { Heart, Package, Search, Sparkles, Users } from "lucide-react";
 import { CREATOR_CATEGORIES, getDiscoverCreators } from "@/lib/data/creators";
 import { listProducts } from "@/lib/data/catalog";
 import { getSettings } from "@/lib/data/settings";
-import { getDisplayCurrency } from "@/lib/i18n";
+import { getDisplayCurrency, getLocale } from "@/lib/i18n";
 import { CreatorCard } from "@/components/creator/creator-card";
 import { ProductCard } from "@/components/products/product-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -26,7 +26,7 @@ export default async function DiscoverPage({
   const tab = sp.tab === "creators" || sp.tab === "products" ? sp.tab : "all";
   const sort = sp.sort === "newest" || sp.sort === "popular" ? sp.sort : "featured";
 
-  const [creators, productsRes, settings, currency] = await Promise.all([
+  const [creators, productsRes, settings, currency, locale] = await Promise.all([
     tab === "products" ? Promise.resolve([]) : getDiscoverCreators({ query, category, sort, limit: 24 }),
     tab === "creators"
       ? Promise.resolve({ items: [], total: 0 })
@@ -37,6 +37,7 @@ export default async function DiscoverPage({
         }),
     getSettings(),
     getDisplayCurrency(),
+    getLocale(),
   ]);
 
   const buildUrl = (next: Record<string, string | undefined>) => {
@@ -191,7 +192,7 @@ export default async function DiscoverPage({
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {productsRes.items.map((p) => (
-                <ProductCard key={p.id} p={p} currency={currency} usdRate={settings.currency.usd_rate} />
+                <ProductCard key={p.id} p={p} currency={currency} usdRate={settings.currency.usd_rate} locale={locale} />
               ))}
             </div>
           )}

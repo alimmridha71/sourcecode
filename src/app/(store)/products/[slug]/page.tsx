@@ -19,7 +19,7 @@ import { getProductBySlug, getProductReviews, getRelatedProducts } from "@/lib/d
 import { getSettings } from "@/lib/data/settings";
 import { getSessionUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { getDisplayCurrency } from "@/lib/i18n";
+import { getDisplayCurrency, getLocale } from "@/lib/i18n";
 import { appUrl } from "@/lib/env";
 import { discountLabelBn, discountPercent, formatDate } from "@/lib/utils";
 
@@ -50,11 +50,12 @@ export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
   const p = await getProductBySlug(slug);
   if (!p) notFound();
-  const [reviews, related, settings, currency, user] = await Promise.all([
+  const [reviews, related, settings, currency, locale, user] = await Promise.all([
     getProductReviews(p.id),
     getRelatedProducts(p.id, p.category_id),
     getSettings(),
     getDisplayCurrency(),
+    getLocale(),
     getSessionUser(),
   ]);
 
@@ -306,8 +307,8 @@ export default async function ProductPage({ params }: Props) {
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <Card className="p-5">
             <div className="flex items-baseline justify-between">
-              <Price regular={Number(p.regular_price)} sale={p.sale_price == null ? null : Number(p.sale_price)} currency={currency} usdRate={settings.currency.usd_rate} className="text-3xl text-ink" />
-              {off > 0 ? <Badge tone="danger" className="font-bangla text-sm">{discountLabelBn(off)}</Badge> : null}
+              <Price regular={Number(p.regular_price)} sale={p.sale_price == null ? null : Number(p.sale_price)} currency={currency} usdRate={settings.currency.usd_rate} locale={locale} className="text-3xl text-ink" />
+              {off > 0 ? <Badge tone="danger" className={locale === "bn" ? "font-bangla text-sm" : "text-sm"}>{locale === "bn" ? discountLabelBn(off) : `${off}% OFF`}</Badge> : null}
             </div>
             <ul className="mt-4 grid grid-cols-2 gap-2 text-xs font-medium text-ink-soft">
               {chips.map(({ Icon, label }) => (
@@ -318,7 +319,9 @@ export default async function ProductPage({ params }: Props) {
             </ul>
             {saleEnds ? (
               <div className="mt-4 rounded-lg bg-brand-50 p-3">
-                <p className="font-bangla mb-2 text-center text-sm font-semibold text-brand-800">অফার শেষ হবে</p>
+                <p className={locale === "bn" ? "font-bangla mb-2 text-center text-sm font-semibold text-brand-800" : "mb-2 text-center text-sm font-semibold text-brand-800"}>
+                  {locale === "bn" ? "অফার শেষ হবে" : "Offer ends in"}
+                </p>
                 <div className="flex justify-center">
                   <Countdown endsAt={saleEnds} variant="light" />
                 </div>
