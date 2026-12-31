@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="2" />
+  <!-- S in Crisp Black -->
+  <path d="M11 24.5C11 20.4 14.3 17.8 19.6 17.8H30.2V22.5H20.2C18.2 22.5 17.1 23.4 17.1 24.7C17.1 26 18.2 26.8 20.2 26.8H25.2C30.2 26.8 33.1 29.3 33.1 33.4C33.1 37.9 29.6 40.7 23.9 40.7H11.8V35.9H23.4C25.7 35.9 27 35 27 33.4C27 31.9 25.7 31 23.4 31H18.2C13.5 31 11 28.5 11 24.5Z" fill="#111111" />
+  <!-- K in Crisp Black + Orange accent -->
+  <path d="M35.8 17.8H42.1V27.7L51.6 17.8H59.6L48.9 28.8L60.1 40.7H51.8L42.1 30.2V40.7H35.8V17.8Z" fill="#111111" />
+  <path d="M47.4 31.1L54 40.7H60.1L51.4 28.8Z" fill="#F97316" />
+  <!-- Orange Orbit Swoosh -->
+  <path d="M7 42C18 54 45 50 57 28" stroke="#F97316" stroke-width="4" stroke-linecap="round" />
+  <!-- Orange Pixel Squares -->
+  <rect x="49" y="7" width="6" height="6" rx="1" fill="#F97316" />
+  <rect x="56" y="12" width="4.5" height="4.5" rx="0.8" fill="#FB923C" />
+</svg>

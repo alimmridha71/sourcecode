@@ -22,7 +22,13 @@ export async function generateMetadata(): Promise<Metadata> {
     ...(allowIndexing() ? {} : { robots: { index: false, follow: false } }),
     openGraph: { type: "website", siteName: s.brand.name, title: s.seo.title, description: s.seo.description, images: s.seo.og_image ? [s.seo.og_image] : undefined },
     twitter: { card: "summary_large_image", title: s.seo.title, description: s.seo.description },
-    icons: { icon: "/favicon.ico" },
+    icons: {
+      icon: [
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/favicon.ico" },
+      ],
+      apple: "/icon.svg",
+    },
   };
 }
 
