@@ -12,7 +12,12 @@ import { cn } from "@/lib/utils";
 import { appUrl } from "@/lib/env";
 
 
-export const metadata = { alternates: { canonical: "/" } };
+export const metadata = {
+  alternates: { canonical: "/" },
+  title: "SourceKori — Discover Creators, Source Code & Digital Products",
+  description:
+    "Buy and download production-ready website source code, SaaS starters, WordPress plugins, and templates in Bangladesh — or launch your creator page to sell digital products and earn commissions.",
+};
 export default async function HomePage() {
   const [sections, settings, currency, locale, t, featuredCreators] = await Promise.all([
     getHomepageSections(),
@@ -23,17 +28,62 @@ export default async function HomePage() {
     getDiscoverCreators({ sort: "featured", limit: 8 }),
   ]);
   const ctx = { currency, usdRate: settings.currency.usd_rate, locale, subscribeLabel: t.subscribe };
+  const base = appUrl();
   const orgLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: settings.brand.name,
-    url: appUrl(),
+    url: base,
     email: settings.contact.email,
+    logo: `${base}/sourcekori-logo.png`,
     sameAs: Object.values(settings.social).filter(Boolean),
+  };
+  const webSiteLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: settings.brand.name,
+    url: base,
+    potentialAction: {
+      "@type": "SearchAction",
+      target: `${base}/discover?q={search_term_string}`,
+      "query-input": "required name=search_term_string",
+    },
+  };
+  const faqLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: [
+      {
+        "@type": "Question",
+        name: "What is SourceKori?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "SourceKori is a digital products, source code, and creator marketplace where developers and creators can sell templates, scripts, WordPress plugins, and e-books and receive direct support via bKash, Nagad, SSLCommerz, and Stripe.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Can creators upload digital products and earn commission on SourceKori?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: `Yes. Any user can switch to a Creator Account in their dashboard, upload digital products (.zip, .pdf, templates, source code), keep ${100 - settings.creator.platform_fee_percent}% of every sale, and withdraw earnings via bKash, Nagad, Rocket, or Bank Transfer.`,
+        },
+      },
+      {
+        "@type": "Question",
+        name: "How do buyers receive files after purchase?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Immediately after payment confirmation (or free checkout for ৳0 products), buyers get instant, secure download access and license keys in My Account → My Downloads.",
+        },
+      },
+    ],
   };
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/</g, "\\u003c") }} />
 
       {/* SupportKori-style Discover Section at the top of the Homepage */}
       <section className="bg-white pb-8 pt-10 sm:pt-14">

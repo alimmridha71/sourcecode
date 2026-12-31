@@ -10,8 +10,9 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const metadata = {
+  alternates: { canonical: "/discover" },
   title: "Discover Creators & Digital Products",
-  description: "Explore talented creators, digital products, source code, templates, and support your favorite makers.",
+  description: "Explore talented creators, digital products, source code, templates, and support your favorite makers on SourceKori.",
 };
 
 export default async function DiscoverPage({

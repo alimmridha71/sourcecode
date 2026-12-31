@@ -9,6 +9,7 @@ import { availableProviders } from "@/lib/payments/registry";
 import { CreatorSupportBox } from "@/components/creator/support-box";
 import { ProductCard } from "@/components/products/product-card";
 import type { ProductCardData } from "@/lib/data/catalog";
+import { appUrl } from "@/lib/env";
 import { formatDate, formatMoney } from "@/lib/utils";
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }) {
@@ -70,8 +71,24 @@ export default async function CreatorStorefrontPage({ params }: { params: Promis
     categories: null,
   }));
 
+  const base = appUrl();
+  const profileLd = {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    url: `${base}/c/${creator.username}`,
+    mainEntity: {
+      "@type": "Person",
+      name: displayName,
+      alternateName: `@${creator.username}`,
+      description: creator.bio || `Digital creator on SourceKori`,
+      image: creator.avatar_url || undefined,
+      url: `${base}/c/${creator.username}`,
+    },
+  };
+
   return (
     <div className="min-h-dvh bg-surface pb-16">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(profileLd).replace(/</g, "\\u003c") }} />
       {/* Cover Banner */}
       <div className="h-44 w-full bg-gradient-to-r from-amber-200 via-brand-100 to-pink-100 sm:h-56">
         {creator.cover_url ? (

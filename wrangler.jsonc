@@ -20,7 +20,7 @@
   "ratelimits": [{ "name": "EDGE_LIMITER", "namespace_id": "2001", "simple": { "limit": 10, "period": 60 } }],
   // Non-secret configuration. Secrets are set with `wrangler secret put <NAME>`.
   "vars": {
-    "NEXT_PUBLIC_APP_URL": "https://sourcehub.flixbangla.workers.dev",
+    "NEXT_PUBLIC_APP_URL": "https://sourcekori.com",
     "SSLCOMMERZ_SANDBOX": "true",
     "BKASH_SANDBOX": "true"
   },

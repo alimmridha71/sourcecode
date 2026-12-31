@@ -26,7 +26,7 @@ export type SiteSettings = {
 };
 
 export const DEFAULT_SETTINGS: SiteSettings = {
-  brand: { name: "SourceHub", tagline: "Premium Source Code Marketplace", logo_url: null, primary_color: "#7915DF", accent_color: "#E03AC4" },
+  brand: { name: "SourceKori", tagline: "Buy • Download • Grow", logo_url: null, primary_color: "#111111", accent_color: "#FFDD00" },
   contact: { email: "hello@sourcekori.com", phone: "", whatsapp: "", address: "" },
   social: {},
   currency: { default: "BDT", usd_rate: 122 },
@@ -34,8 +34,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   checkout: { guest_checkout_enabled: true },
   payments: { sslcommerz: true, bkash: true, stripe: true, nagad: false },
   seo: {
-    title: "SourceHub — Premium Source Code Marketplace",
-    description: "Buy and download premium website source code, SaaS templates, WordPress themes and plugins.",
+    title: "SourceKori — Discover Creators, Source Code & Digital Products",
+    description: "Buy and download production-ready website source code, SaaS templates, WordPress plugins, and digital products — or launch your creator page and earn commissions.",
     og_image: null,
   },
   maintenance: { enabled: false, message: "We are performing scheduled maintenance." },
