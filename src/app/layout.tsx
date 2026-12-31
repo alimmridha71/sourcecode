@@ -23,11 +23,9 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: { type: "website", siteName: s.brand.name, title: s.seo.title, description: s.seo.description, images: s.seo.og_image ? [s.seo.og_image] : undefined },
     twitter: { card: "summary_large_image", title: s.seo.title, description: s.seo.description },
     icons: {
-      icon: [
-        { url: "/icon.svg", type: "image/svg+xml" },
-        { url: "/favicon.ico" },
-      ],
-      apple: "/icon.svg",
+      icon: [{ url: "/icon.svg?v=2", type: "image/svg+xml" }],
+      shortcut: "/icon.svg?v=2",
+      apple: "/icon.svg?v=2",
     },
   };
 }
