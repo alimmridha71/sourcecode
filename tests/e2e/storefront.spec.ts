@@ -13,7 +13,7 @@ const configured = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.S
 test.describe("public storefront", () => {
   test("homepage renders header, footer and content for the current mode", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("link", { name: /SourceHub home/i }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Source(Hub|Kori) home/i }).first()).toBeVisible();
     await expect(page.getByRole("contentinfo")).toBeVisible();
     if (configured) await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     else await expect(page.getByText(/Setup required/i)).toBeVisible();
