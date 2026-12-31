@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BarChart3, Coins, CreditCard, FileText, Video, FolderTree, Crown, LifeBuoy, Mail, Package, ScrollText, Settings, ShoppingBag, ShoppingCart, Sparkles, Star, TicketPercent, Users, ExternalLink } from "lucide-react";
+import { BarChart3, Coins, CreditCard, FileText, Video, FolderTree, Crown, LifeBuoy, LogOut, Mail, Package, ScrollText, Settings, ShoppingBag, ShoppingCart, Sparkles, Star, TicketPercent, Users, ExternalLink } from "lucide-react";
 import { SidebarNav } from "@/components/dashboard/sidebar-nav";
+import { logoutAction } from "@/actions/auth";
 import { requireAdmin } from "@/lib/auth/session";
 import { getSettings } from "@/lib/data/settings";
 
@@ -44,6 +45,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <Link href="/" className="inline-flex items-center gap-1 font-medium text-brand-700">
               Store <ExternalLink className="size-3.5" aria-hidden />
             </Link>
+            <form action={logoutAction}>
+              <button type="submit" className="inline-flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-xs font-semibold text-ink hover:bg-zinc-50">
+                <LogOut className="size-3.5" aria-hidden /> Log out
+              </button>
+            </form>
           </div>
         </div>
       </header>
