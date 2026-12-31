@@ -49,7 +49,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
 });
 
 export function isAdminRole(role: AppRole) {
-  return role === "admin" || role === "super_admin";
+  return role === "super_admin";
 }
 
 /** For pages: redirect to login when signed out, or to the suspended notice. */
