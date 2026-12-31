@@ -27,7 +27,7 @@ export type SiteSettings = {
 
 export const DEFAULT_SETTINGS: SiteSettings = {
   brand: { name: "SourceHub", tagline: "Premium Source Code Marketplace", logo_url: null, primary_color: "#7915DF", accent_color: "#E03AC4" },
-  contact: { email: "support@example.com", phone: "", whatsapp: "", address: "" },
+  contact: { email: "hello@sourcekori.com", phone: "", whatsapp: "", address: "" },
   social: {},
   currency: { default: "BDT", usd_rate: 122 },
   tax: { enabled: false, rate_percent: 0, label: "VAT", inclusive: false },
