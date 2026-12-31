@@ -20,12 +20,15 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: s.brand.name,
     // Canonical URLs are set per page (a site-wide canonical would mark every page a duplicate of the homepage).
     ...(allowIndexing() ? {} : { robots: { index: false, follow: false } }),
-    openGraph: { type: "website", siteName: s.brand.name, title: s.seo.title, description: s.seo.description, images: s.seo.og_image ? [s.seo.og_image] : undefined },
-    twitter: { card: "summary_large_image", title: s.seo.title, description: s.seo.description },
+    openGraph: { type: "website", siteName: s.brand.name, title: s.seo.title, description: s.seo.description, images: [s.seo.og_image || "/og-image.png"] },
+    twitter: { card: "summary_large_image", title: s.seo.title, description: s.seo.description, images: [s.seo.og_image || "/og-image.png"] },
     icons: {
-      icon: [{ url: "/icon.svg?v=2", type: "image/svg+xml" }],
-      shortcut: "/icon.svg?v=2",
-      apple: "/icon.svg?v=2",
+      icon: [
+        { url: "/icon.png?v=3", type: "image/png" },
+        { url: "/icon.svg?v=2", type: "image/svg+xml" },
+      ],
+      shortcut: "/icon.png?v=3",
+      apple: "/apple-touch-icon.png?v=3",
     },
   };
 }
