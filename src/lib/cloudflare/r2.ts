@@ -140,7 +140,7 @@ export async function deleteObject(key: string, bucket: "private" | "public" = "
 }
 
 export function publicAssetUrl(key: string) {
-  if (storageMode() === "binding") return `${appUrl()}/api/assets/${key.split("/").map(encodeURIComponent).join("/")}`;
+  if (storageMode() === "binding") return `/api/assets/${key.split("/").map(encodeURIComponent).join("/")}`;
   const base = process.env.R2_PUBLIC_ASSETS_URL;
   if (!base) throw new StorageNotConfiguredError();
   return `${base.replace(/\/$/, "")}/${key}`;

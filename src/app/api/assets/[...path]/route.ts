@@ -22,6 +22,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ path: stri
       "Content-Type": type,
       "Cache-Control": "public, max-age=86400, immutable",
       "X-Content-Type-Options": "nosniff",
+      "Cross-Origin-Resource-Policy": "cross-origin",
       // SVGs can contain script; force a sandbox when viewed directly.
       ...(type === "image/svg+xml" ? { "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox" } : {}),
     },
