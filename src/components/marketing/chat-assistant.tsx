@@ -88,7 +88,7 @@ export function ChatAssistant({ name, greeting }: { name: string; greeting: stri
           className="brand-gradient fixed bottom-20 right-4 z-40 inline-flex h-14 items-center gap-2 rounded-full px-4 font-semibold text-white shadow-lg transition hover:scale-105 md:bottom-5 md:right-5"
           aria-label={`Open ${name}`}
         >
-          <Sparkles className="size-5" aria-hidden /> <span className="hidden sm:inline">Ask AI</span>
+          <Sparkles className="size-5" aria-hidden /> <span className="hidden sm:inline">Message</span>
         </button>
       ) : (
         <div role="dialog" aria-label={name} className="fixed inset-x-3 bottom-20 z-50 flex max-h-[75dvh] flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl sm:inset-x-auto sm:right-5 sm:w-[380px] md:bottom-5">
