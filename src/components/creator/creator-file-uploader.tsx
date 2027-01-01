@@ -71,6 +71,9 @@ export function CreatorFileUploader({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
         <label className="flex-1 text-sm">
           <span className="mb-1.5 block font-medium">{kind === "source" ? "Digital Product Archive (.zip, .pdf, etc.)" : "Product Image"}</span>
+          {kind !== "source" ? (
+            <span className="mb-1.5 block text-xs text-muted">Recommended: 1280 × 720 px (16:9) · JPG, PNG, WebP or SVG · Under 2 MB</span>
+          ) : null}
           <input
             ref={inputRef}
             type="file"
