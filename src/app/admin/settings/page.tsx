@@ -49,6 +49,10 @@ const titles: Record<keyof SiteSettings, { title: string; help?: string }> = {
     title: "Facebook Pixel, Google Tag Manager & Google Analytics",
     help: "Enable tracking and enter your IDs: facebook_pixel_id (digits e.g. 123456789012345), gtm_id (e.g. GTM-XXXXXXX), ga_measurement_id (e.g. G-XXXXXXXXXX).",
   },
+  call_center: {
+    title: "Call Center & Helpline",
+    help: "Configure the floating Call Center widget: helpline phone (e.g. +880 1833322452), WhatsApp number (with country code, e.g. 8801833322452), and support hours.",
+  },
 };
 
 export default async function AdminSettings() {

@@ -1,14 +1,15 @@
 import { Header } from "@/components/layout/header";
-import { Footer, WhatsAppButton } from "@/components/layout/footer";
+import { Footer } from "@/components/layout/footer";
 import { SetupNotice } from "@/components/layout/setup-notice";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { OfferBar } from "@/components/marketing/offer-bar";
 import { PromoPopup } from "@/components/marketing/promo-popup";
 import { ChatAssistant } from "@/components/marketing/chat-assistant";
+import { CallCenterWidget } from "@/components/marketing/call-center-widget";
 import { getSettings } from "@/lib/data/settings";
 import { getSessionUser, isAdminRole } from "@/lib/auth/session";
 import { cartCount } from "@/lib/commerce/cart";
-import { getDictionary } from "@/lib/i18n";
+import { getDictionary, getLocale } from "@/lib/i18n";
 
 /** Only same-site paths or http(s) URLs are allowed for admin-configured promo links. */
 function safeLink(href: string) {
@@ -16,7 +17,7 @@ function safeLink(href: string) {
 }
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
-  const [settings, user, count, t] = await Promise.all([getSettings(), getSessionUser(), cartCount().catch(() => 0), getDictionary()]);
+  const [settings, user, count, t, locale] = await Promise.all([getSettings(), getSessionUser(), cartCount().catch(() => 0), getDictionary(), getLocale()]);
   if (settings.maintenance.enabled && !(user && isAdminRole(user.role))) {
     return (
       <main className="grid min-h-dvh place-items-center px-6 text-center">
@@ -42,7 +43,14 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         {children}
       </main>
       <Footer />
-      <WhatsAppButton />
+      {settings.call_center?.enabled !== false && (settings.call_center?.phone || settings.contact.phone) ? (
+        <CallCenterWidget
+          phone={settings.call_center?.phone || settings.contact.phone}
+          whatsapp={settings.call_center?.whatsapp || settings.contact.whatsapp}
+          hours={settings.call_center?.hours || "10:00 AM – 10:00 PM (Daily)"}
+          locale={locale}
+        />
+      ) : null}
       <MobileBottomNav
         cartCount={count}
         accountHref={user ? "/account" : "/login"}

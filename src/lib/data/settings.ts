@@ -23,11 +23,12 @@ export type SiteSettings = {
   manual_payment: { enabled: boolean; bkash_number: string; nagad_number: string; account_type: string; verify_hours: number; instructions: string };
   creator: { enabled: boolean; platform_fee_percent: number; min_payout_bdt: number; auto_approve_products: boolean; allow_support_tips: boolean };
   tracking: { enabled: boolean; facebook_pixel_id: string; gtm_id: string; ga_measurement_id: string };
+  call_center: { enabled: boolean; phone: string; whatsapp: string; hours: string };
 };
 
 export const DEFAULT_SETTINGS: SiteSettings = {
   brand: { name: "SourceKori", tagline: "Buy • Download • Grow", logo_url: null, primary_color: "#111111", accent_color: "#FFDD00" },
-  contact: { email: "hello@sourcekori.com", phone: "", whatsapp: "", address: "" },
+  contact: { email: "hello@sourcekori.com", phone: "+880 1833322452", whatsapp: "8801833322452", address: "" },
   social: {},
   currency: { default: "BDT", usd_rate: 122 },
   tax: { enabled: false, rate_percent: 0, label: "VAT", inclusive: false },
@@ -95,6 +96,12 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     facebook_pixel_id: "",
     gtm_id: "",
     ga_measurement_id: "",
+  },
+  call_center: {
+    enabled: true,
+    phone: "+880 1833322452",
+    whatsapp: "8801833322452",
+    hours: "10:00 AM – 10:00 PM (Daily)",
   },
 };
 
