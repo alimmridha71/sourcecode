@@ -57,11 +57,11 @@ export function CallCenterWidget({ phone, whatsapp, hours, locale }: Props) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label={bn ? "কল সেন্টার ও হেল্পলাইন" : "Call Center & Helpline"}
+          aria-label={bn ? "সাপোর্ট ও কল সেন্টার" : "Support & Call Center"}
           className="fixed bottom-[9.5rem] right-4 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-ink px-4 text-sm font-bold text-white shadow-lg ring-2 ring-[#ffdd00] transition hover:scale-105 md:bottom-24 md:right-5"
         >
           <Headphones className="size-5 text-[#ffdd00]" aria-hidden />
-          <span className="hidden sm:inline">{bn ? "কল সেন্টার" : "Call Center"}</span>
+          <span className="hidden sm:inline">{bn ? "সাপোর্ট" : "Support"}</span>
         </button>
       ) : (
         <div
@@ -110,7 +110,7 @@ export function CallCenterWidget({ phone, whatsapp, hours, locale }: Props) {
                   className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#25D366] px-3 text-xs font-bold text-white transition hover:brightness-95"
                 >
                   <MessageCircle className="size-4" aria-hidden />
-                  {bn ? "WhatsApp কল/চ্যাট" : "WhatsApp Call"}
+                  {bn ? "WhatsApp" : "WhatsApp"}
                 </a>
               ) : null}
             </div>
@@ -125,7 +125,7 @@ export function CallCenterWidget({ phone, whatsapp, hours, locale }: Props) {
             <div className="border-t border-line pt-3">
               <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-ink">
                 <PhoneCall className="size-3.5 text-brand-600" aria-hidden />
-                {bn ? "কলব্যাক রিকোয়েস্ট পাঠান (ফ্রি)" : "Request a Call Back (Free)"}
+                {bn ? "মেসেজ / কলব্যাক রিকোয়েস্ট" : "Message / Request Call Back"}
               </p>
 
               {done ? (

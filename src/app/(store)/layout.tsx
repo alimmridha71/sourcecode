@@ -1,5 +1,5 @@
 import { Header } from "@/components/layout/header";
-import { Footer, WhatsAppButton } from "@/components/layout/footer";
+import { Footer } from "@/components/layout/footer";
 import { SetupNotice } from "@/components/layout/setup-notice";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { OfferBar } from "@/components/marketing/offer-bar";
@@ -43,7 +43,6 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         {children}
       </main>
       <Footer />
-      <WhatsAppButton />
       {settings.call_center?.enabled !== false && (settings.call_center?.phone || settings.contact.phone) ? (
         <CallCenterWidget
           phone={settings.call_center?.phone || settings.contact.phone}
