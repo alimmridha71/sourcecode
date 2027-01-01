@@ -338,15 +338,23 @@ export default async function ProductPage({ params }: Props) {
               <form action={addToCartAction} className="mt-5 space-y-2">
                 <input type="hidden" name="productId" value={p.id} />
                 <input type="hidden" name="returnTo" value="/cart" />
-                <button name="buyNow" value="1" className="brand-gradient inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg font-semibold text-white hover:brightness-95">
-                  <Zap className="size-4" aria-hidden /> Buy now
-                </button>
-                <button className="gradient-border inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg font-semibold hover:bg-brand-50">
-                  <ShoppingCart className="size-4" aria-hidden /> Add to cart
-                </button>
-                <Link href="/membership" className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1a0b2e] text-sm font-semibold text-white hover:brightness-125">
-                  <Crown className="size-4 text-amber-300" aria-hidden /> Get it with Membership
-                </Link>
+                {Number(p.sale_price ?? p.regular_price) <= 0 ? (
+                  <button name="buyNow" value="1" className="brand-gradient inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg font-semibold text-white hover:brightness-95">
+                    <Download className="size-4" aria-hidden /> {locale === "bn" ? "ফ্রি ডাউনলোড" : "Free Download"}
+                  </button>
+                ) : (
+                  <>
+                    <button name="buyNow" value="1" className="brand-gradient inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg font-semibold text-white hover:brightness-95">
+                      <Zap className="size-4" aria-hidden /> {locale === "bn" ? "এখনই কিনুন" : "Buy now"}
+                    </button>
+                    <button className="gradient-border inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg font-semibold hover:bg-brand-50">
+                      <ShoppingCart className="size-4" aria-hidden /> {locale === "bn" ? "কার্টে যোগ করুন" : "Add to cart"}
+                    </button>
+                    <Link href="/membership" className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1a0b2e] text-sm font-semibold text-white hover:brightness-125">
+                      <Crown className="size-4 text-amber-300" aria-hidden /> Get it with Membership
+                    </Link>
+                  </>
+                )}
               </form>
             )}
             <div className="mt-2 flex gap-2">
