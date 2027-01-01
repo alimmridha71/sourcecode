@@ -25,11 +25,12 @@ export async function generateMetadata(): Promise<Metadata> {
     twitter: { card: "summary_large_image", title: s.seo.title, description: s.seo.description, images: [s.seo.og_image && s.seo.og_image !== "/og-image.png" ? s.seo.og_image : "/og-image.png?v=2"] },
     icons: {
       icon: [
-        { url: "/icon.png?v=3", type: "image/png" },
+        { url: "/favicon.ico?v=4", sizes: "48x48", type: "image/x-icon" },
+        { url: "/icon.png?v=4", sizes: "192x192", type: "image/png" },
         { url: "/icon.svg?v=2", type: "image/svg+xml" },
       ],
-      shortcut: "/icon.png?v=3",
-      apple: "/apple-touch-icon.png?v=3",
+      shortcut: "/favicon.ico?v=4",
+      apple: "/apple-touch-icon.png?v=4",
     },
   };
 }
