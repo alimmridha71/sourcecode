@@ -73,7 +73,7 @@ export default async function CreatorProductsPage() {
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {p.status === "published" ? (
-                  <Link href={`/products/${p.slug}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  <Link href={`/products/${p.slug}`} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>
                     View <ExternalLink className="size-3.5" aria-hidden />
                   </Link>
                 ) : null}
