@@ -1,8 +1,15 @@
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 import { buildCsp, makeNonce } from "@/lib/security/csp";
 
+const BLOCKED_INTERNAL_HEADERS = ["x-middleware-subrequest", "x-middleware-invoke", "x-invoke-path"] as const;
+
 export async function proxy(request: NextRequest) {
+  // Belt-and-braces defense against Next.js middleware-bypass headers (CVE-2025-29927).
+  if (BLOCKED_INTERNAL_HEADERS.some((h) => request.headers.has(h))) {
+    return new NextResponse("Forbidden", { status: 403 });
+  }
+
   const nonce = makeNonce();
   const csp = buildCsp({
     nonce,
