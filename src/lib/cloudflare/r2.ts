@@ -84,7 +84,7 @@ export async function signedDownloadUrl(key: string, fileName: string, ttlSecond
   if (storageMode() === "binding") {
     const { secret } = requireBinding();
     const token = await signToken<DownloadClaims>({ k: key, n: safeName }, secret, ttl);
-    return `${appUrl()}/api/files/download?t=${encodeURIComponent(token)}`;
+    return `/api/files/download?t=${encodeURIComponent(token)}`;
   }
   return getSignedUrl(
     s3(),

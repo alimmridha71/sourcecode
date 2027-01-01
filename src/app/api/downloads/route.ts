@@ -12,8 +12,8 @@ import { appUrl } from "@/lib/env";
 
 const schema = z.object({ productId: z.uuid(), versionId: z.uuid().optional().or(z.literal("")) });
 
-function back(error: string, returnTo = "/account/downloads") {
-  const url = new URL(returnTo, appUrl());
+function back(req: NextRequest, error: string, returnTo = "/account/downloads") {
+  const url = new URL(returnTo, req.url);
   url.searchParams.set("error", error);
   return NextResponse.redirect(url, { status: 303, headers: noStoreHeaders });
 }
@@ -25,17 +25,17 @@ function back(error: string, returnTo = "/account/downloads") {
 export async function POST(req: NextRequest) {
   if (!isSameOrigin(req)) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStoreHeaders });
   const user = await getSessionUser();
-  if (!user) return NextResponse.redirect(new URL("/login?next=/account/downloads", appUrl()), { status: 303, headers: noStoreHeaders });
+  if (!user) return NextResponse.redirect(new URL("/login?next=/account/downloads", req.url), { status: 303, headers: noStoreHeaders });
 
   const form = await req.formData().catch(() => null);
   const parsed = schema.safeParse({ productId: form?.get("productId"), versionId: form?.get("versionId") ?? undefined });
-  if (!parsed.success) return back("Invalid download request.");
+  if (!parsed.success) return back(req, "Invalid download request.");
   const { productId } = parsed.data;
   const versionId = parsed.data.versionId || null;
 
   const settings = await getSettings();
   const allowed = await rateLimit("download", user.id, { limit: settings.security.downloads_per_hour, windowSeconds: 3600 });
-  if (!allowed) return back("Too many downloads. Please try again later.");
+  if (!allowed) return back(req, "Too many downloads. Please try again later.");
 
   const adminDownload = isAdminRole(user.role) && form?.get("asAdmin") === "1";
   let access: { type: "purchase" | "admin_grant" | "membership" | "admin"; entitlementId: string | null; membershipId: string | null };
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
     access = { type: "admin", entitlementId: null, membershipId: null };
   } else {
     const { decision } = await resolveDownloadAccess(user.id, productId);
-    if (!decision.allowed) return back(accessDeniedMessages[decision.reason]);
+    if (!decision.allowed) return back(req, accessDeniedMessages[decision.reason]);
     access =
       decision.via === "membership"
         ? { type: "membership", entitlementId: null, membershipId: decision.membershipId }
@@ -51,16 +51,16 @@ export async function POST(req: NextRequest) {
   }
 
   const file = await pickProductFile(productId, versionId);
-  if (!file) return back("No downloadable file is available for this product yet. Please contact support.");
+  if (!file) return back(req, "No downloadable file is available for this product yet. Please contact support.");
 
   // Sign first (local computation) so a storage misconfiguration never consumes a download.
   let signedUrl: string;
   try {
     signedUrl = await signedDownloadUrl(file.storage_key, file.file_name, settings.security.download_url_ttl_seconds);
   } catch (err) {
-    if (err instanceof StorageNotConfiguredError) return back("File storage is not configured yet. Please contact support.");
+    if (err instanceof StorageNotConfiguredError) return back(req, "File storage is not configured yet. Please contact support.");
     console.error("signed url error", err);
-    return back("Download link could not be generated.");
+    return back(req, "Download link could not be generated.");
   }
 
   const db = createAdminClient();
@@ -82,8 +82,8 @@ export async function POST(req: NextRequest) {
       download_limit_reached: accessDeniedMessages.membership_total_limit,
     };
     const key = Object.keys(map).find((k) => error.message.includes(k));
-    return back(key ? map[key] : "Download could not be authorised.");
+    return back(req, key ? map[key] : "Download could not be authorised.");
   }
 
-  return NextResponse.redirect(signedUrl, { status: 303, headers: noStoreHeaders });
+  return NextResponse.redirect(new URL(signedUrl, req.url), { status: 303, headers: noStoreHeaders });
 }
