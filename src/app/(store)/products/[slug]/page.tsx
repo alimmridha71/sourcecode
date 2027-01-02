@@ -124,6 +124,17 @@ export default async function ProductPage({ params }: Props) {
       url: `${appUrl()}/products/${p.slug}`,
     },
     ...(p.review_count > 0 ? { aggregateRating: { "@type": "AggregateRating", ratingValue: Number(p.rating_avg), reviewCount: p.review_count } } : {}),
+    ...(reviews.length > 0
+      ? {
+          review: reviews.slice(0, 5).map((r) => ({
+            "@type": "Review",
+            author: { "@type": "Person", name: r.reviewer_name },
+            reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+            reviewBody: r.body,
+            datePublished: r.created_at,
+          })),
+        }
+      : {}),
   };
 
   return (
